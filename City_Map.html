@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>City Map</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { background: #000; overflow: hidden; }
+canvas { display: block; width: 100vw; height: 100vh; }
+</style>
+<!-- Commandes locales: Accueil, plein ecran, fondu entre pages. -->
+<link rel="stylesheet" href="site-local.css">
+<script src="site-local.js" defer></script>
+
+    <link rel="stylesheet" href="https://filedn.eu/llN3kr5vmyEBPIWCwFj3O6h/Site_Web/basedusite.css">
+    <link rel="stylesheet" href="https://filedn.eu/llN3kr5vmyEBPIWCwFj3O6h/Site_Web/style.css">
+    <script src="https://filedn.eu/llN3kr5vmyEBPIWCwFj3O6h/Site_Web/script.js" defer></script>
+    <script src="https://filedn.eu/llN3kr5vmyEBPIWCwFj3O6h/Site_Web/menu.js" defer></script>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+function mulberry32(seed) {
+  let s = seed >>> 0;
+  return () => {
+    s = s + 0x6d2b79f5 >>> 0;
+    let t = Math.imul(s ^ s >>> 15, 1 | s);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+let rng = mulberry32(42);
+
+const canvas = document.getElementById("c");
+const ctx = canvas.getContext("2d");
+
+const MIN_SIZE = 1;
+const CELL = MIN_SIZE;
+let grid = new Map();
+const key = (cx, cy) => cx + "," + cy;
+
+function register(sq) {
+  const x0 = Math.floor(sq.x / CELL);
+  const y0 = Math.floor(sq.y / CELL);
+  const x1 = Math.floor((sq.x + sq.s - 0.001) / CELL);
+  const y1 = Math.floor((sq.y + sq.s - 0.001) / CELL);
+  for (let cy = y0; cy <= y1; cy++)
+    for (let cx = x0; cx <= x1; cx++) {
+      const k = key(cx, cy);
+      let bucket = grid.get(k);
+      if (!bucket) { bucket = []; grid.set(k, bucket); }
+      bucket.push(sq);
+    }
+}
+
+const EPS = 0.5;
+function collides(x, y, s) {
+  const m = params.margin;
+  if (x < m || y < m || x + s > canvas.width - m || y + s > canvas.height - m) return true;
+  const x0 = Math.floor((x - m + EPS) / CELL);
+  const y0 = Math.floor((y - m + EPS) / CELL);
+  const x1 = Math.floor((x + s + m - EPS) / CELL);
+  const y1 = Math.floor((y + s + m - EPS) / CELL);
+  for (let cy = y0; cy <= y1; cy++) {
+    for (let cx = x0; cx <= x1; cx++) {
+      const bucket = grid.get(key(cx, cy));
+      if (!bucket) continue;
+      for (const o of bucket) {
+        const ox0 = o.x - m, oy0 = o.y - m;
+        const ox1 = o.x + o.s + m, oy1 = o.y + o.s + m;
+        if (x + s - EPS <= ox0) continue;
+        if (y + s - EPS <= oy0) continue;
+        if (x + EPS >= ox1) continue;
+        if (y + EPS >= oy1) continue;
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+let squares = [];
+let frontier = [];
+let generation = 0;
+let paused = false;
+const params = {
+  seed: 42,
+  initSize: window.innerWidth > 600 ? 51 : 31,
+  pForward: 0.85,
+  pBranch: 0.15,
+  pScale: 0.2,
+  scaleAmount: 0.9,
+  pDivide: 0.1,
+  margin: 1,
+  speed: 50
+};
+
+const DIRS = [
+  { dx: 1, dy: 0 },
+  { dx: -1, dy: 0 },
+  { dx: 0, dy: 1 },
+  { dx: 0, dy: -1 }
+];
+
+function shuffle(a) {
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = rng() * (i + 1) | 0;
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function makeSquare(x, y, s, depth, fromDir) {
+  const sq = { x, y, s, depth, fromDir, hue: depth, bornAt: performance.now() };
+  squares.push(sq);
+  frontier.push(sq);
+  register(sq);
+  return sq;
+}
+
+function outgoingFor(fromDir) {
+  if (!fromDir) return DIRS.map(d => ({ dir: d, role: "forward" }));
+  const out = [{ dir: fromDir, role: "forward" }];
+  if (fromDir.dx !== 0) {
+    out.push({ dir: { dx: 0, dy: 1 }, role: "branch" });
+    out.push({ dir: { dx: 0, dy: -1 }, role: "branch" });
+  } else {
+    out.push({ dir: { dx: 1, dy: 0 }, role: "branch" });
+    out.push({ dir: { dx: -1, dy: 0 }, role: "branch" });
+  }
+  return out;
+}
+
+function grow(parent) {
+  const candidates = shuffle(outgoingFor(parent.fromDir));
+  let placedAny = false;
+  for (const { dir: d, role } of candidates) {
+    const p = role === "forward" ? params.pForward : params.pBranch;
+    if (rng() >= p) continue;
+    let childSize = parent.s;
+    if (rng() < params.pScale) {
+      const ratio = params.scaleAmount * (0.9 + rng() * 0.2);
+      childSize = Math.max(MIN_SIZE, Math.round(parent.s * ratio));
+    }
+    const m = params.margin;
+    const cx = parent.x + (d.dx === 1 ? parent.s + m : d.dx === -1 ? -(childSize + m) : 0);
+    const cy = parent.y + (d.dy === 1 ? parent.s + m : d.dy === -1 ? -(childSize + m) : 0);
+    let ox = cx, oy = cy;
+    if (d.dx !== 0) {
+      const slack = Math.max(0, parent.s - childSize);
+      oy = parent.y + (slack ? Math.floor(rng() * (slack + 1)) : 0);
+    } else {
+      const slack = Math.max(0, parent.s - childSize);
+      ox = parent.x + (slack ? Math.floor(rng() * (slack + 1)) : 0);
+    }
+    if (rng() < params.pDivide && childSize >= MIN_SIZE * 2 + m) {
+      const qA = Math.floor((childSize - m) / 2);
+      const qB = childSize - m - qA;
+      if (qA >= MIN_SIZE && qB >= MIN_SIZE) {
+        const quads = [
+          { x: ox, y: oy, s: qA },
+          { x: ox + qA + m, y: oy, s: qB },
+          { x: ox, y: oy + qA + m, s: qB },
+          { x: ox + qA + m, y: oy + qA + m, s: qB }
+        ];
+        if (quads.every(c => !collides(c.x, c.y, c.s))) {
+          for (const c of quads) makeSquare(c.x, c.y, c.s, parent.depth + 1, d);
+          placedAny = true;
+          continue;
+        }
+      }
+    }
+    if (!collides(ox, oy, childSize)) {
+      makeSquare(ox, oy, childSize, parent.depth + 1, d);
+      placedAny = true;
+    }
+  }
+  return placedAny;
+}
+
+function step() {
+  if (frontier.length === 0) return;
+  generation++;
+  const toProcess = Math.min(frontier.length, 1 + Math.floor(params.speed));
+  for (let i = 0; i < toProcess; i++) {
+    const sq = frontier.shift();
+    grow(sq);
+  }
+}
+
+function clearCanvas() { ctx.clearRect(0, 0, canvas.width, canvas.height); }
+
+function squareColor(sq) {
+  const warm = Math.min(1, sq.depth / 80);
+  const r = Math.round(244 + (193 - 244) * warm * 0.35);
+  const g = Math.round(241 + (68 - 241) * warm * 0.18);
+  const b = Math.round(234 + (46 - 234) * warm * 0.12);
+  return { r, g, b };
+}
+
+function drawSquare(sq, now) {
+  const age = Math.min(1, (now - sq.bornAt) / 280);
+  const t = 1 - Math.pow(1 - age, 3);
+  const cx = sq.x + sq.s / 2;
+  const cy = sq.y + sq.s / 2;
+  const drawSize = sq.s * t;
+  const x = cx - drawSize / 2;
+  const y = cy - drawSize / 2;
+  const { r, g, b } = squareColor(sq);
+  ctx.fillStyle = `rgba(${r}, ${g}, ${b}, ${0.55 + 0.35 * t})`;
+  ctx.fillRect(x, y, drawSize, drawSize);
+}
+
+function render() {
+  clearCanvas();
+  const now = performance.now();
+  for (const sq of squares) drawSquare(sq, now);
+}
+
+function tick() {
+  if (!paused) step();
+  render();
+  requestAnimationFrame(tick);
+}
+
+function resize() {
+  canvas.width = canvas.clientWidth;
+  canvas.height = canvas.clientHeight;
+}
+
+function restart() {
+  rng = mulberry32(params.seed);
+  resize();
+  grid = new Map();
+  squares = [];
+  frontier = [];
+  generation = 0;
+  const s = params.initSize;
+  const cx = Math.floor((canvas.width - s) / 2);
+  const cy = Math.floor((canvas.height - s) / 2);
+  makeSquare(cx, cy, s, 0, null);
+}
+
+restart();
+window.addEventListener("resize", restart);
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>

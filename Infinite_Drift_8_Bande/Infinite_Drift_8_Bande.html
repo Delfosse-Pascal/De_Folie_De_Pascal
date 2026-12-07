@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Infinite Drift - 8 Bandes</title>
+  <style>
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #071927;
+      font-family: Arial, sans-serif;
+    }
+
+    body {
+      cursor: grab;
+      user-select: none;
+    }
+
+    body.is-dragging {
+      cursor: grabbing;
+    }
+
+    .stage {
+      position: fixed;
+      inset: 0;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 52% 44%, rgb(255 255 255 / 0.08), transparent 26rem),
+        linear-gradient(180deg, #092238 0%, #06121f 100%);
+    }
+
+    .band {
+      --offset: 0px;
+      --speed: 48s;
+      --tilt: 7deg;
+      --curve: 18px;
+      position: absolute;
+      left: -18vw;
+      width: 136vw;
+      height: clamp(5.6rem, 10.5vh, 8rem);
+      overflow: hidden;
+      border-radius: 999px / var(--curve);
+      transform: translateY(var(--offset)) rotate(var(--tilt));
+      filter: drop-shadow(0 1rem 1.4rem rgb(0 0 0 / 0.28));
+      opacity: 0.96;
+      will-change: transform;
+    }
+
+    .band::before,
+    .band::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    .band::before {
+      background:
+        linear-gradient(90deg, #071927 0%, transparent 8%, transparent 92%, #071927 100%),
+        linear-gradient(180deg, rgb(255 255 255 / 0.16), transparent 22%, transparent 78%, rgb(0 0 0 / 0.22));
+      mix-blend-mode: soft-light;
+    }
+
+    .band::after {
+      border-radius: inherit;
+      box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.05), inset 0 0.8rem 1.5rem rgb(255 255 255 / 0.06);
+    }
+
+    .track {
+      height: 100%;
+      display: flex;
+      align-items: center;
+      gap: clamp(0.9rem, 2vw, 1.5rem);
+      width: max-content;
+      padding-inline: 1rem;
+      transform: translateX(calc(var(--manual, 0px) * var(--direction, 1)));
+      animation: drift var(--speed) linear infinite;
+      will-change: transform;
+    }
+
+    .band:nth-child(even) .track {
+      --direction: -1;
+      animation-direction: reverse;
+    }
+
+    .tile {
+      height: clamp(4.4rem, 8.2vh, 6.5rem);
+      width: auto;
+      max-width: 16rem;
+      display: block;
+      object-fit: contain;
+      background: rgb(255 255 255 / 0.08);
+      border-radius: 8px;
+      box-shadow:
+        0 0.35rem 1rem rgb(0 0 0 / 0.32),
+        inset 0 0 0 1px rgb(255 255 255 / 0.08);
+    }
+
+    @keyframes drift {
+      from {
+        translate: 0 0;
+      }
+
+      to {
+        translate: -50% 0;
+      }
+    }
+
+    @media (max-width: 48rem) {
+      .band {
+        left: -44vw;
+        width: 188vw;
+        height: clamp(5rem, 10.5vh, 7rem);
+      }
+
+      .tile {
+        height: clamp(4rem, 8vh, 5.6rem);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .track {
+        animation-duration: 140s;
+      }
+    }
+  </style>
+  <!-- Commandes locales: Accueil, plein ecran, fondu entre pages. -->
+  <link rel="stylesheet" href="../site-local.css">
+  <script src="../site-local.js" defer></script>
+
+    <link rel="stylesheet" href="https://filedn.eu/llN3kr5vmyEBPIWCwFj3O6h/Site_Web/basedusite.css">
+    <link rel="stylesheet" href="https://filedn.eu/llN3kr5vmyEBPIWCwFj3O6h/Site_Web/style.css">
+    <script src="https://filedn.eu/llN3kr5vmyEBPIWCwFj3O6h/Site_Web/script.js" defer></script>
+    <script src="https://filedn.eu/llN3kr5vmyEBPIWCwFj3O6h/Site_Web/menu.js" defer></script>
+</head>
+<body>
+<main class="stage" id="stage" aria-label="Infinite Drift 8 bandes"></main>
+
+  <script>
+    const imagePaths = Array.from({ length: 26 }, (_, index) => `images2/${String(index + 1).padStart(2, "0")}.gif`);
+    const bandConfigs = [
+      { top: "5%", speed: "54s", tilt: "6deg", offset: "0px" },
+      { top: "16%", speed: "46s", tilt: "7deg", offset: "0px" },
+      { top: "27%", speed: "60s", tilt: "6deg", offset: "0px" },
+      { top: "38%", speed: "42s", tilt: "7deg", offset: "0px" },
+      { top: "49%", speed: "64s", tilt: "6deg", offset: "0px" },
+      { top: "60%", speed: "48s", tilt: "7deg", offset: "0px" },
+      { top: "71%", speed: "58s", tilt: "6deg", offset: "0px" },
+      { top: "82%", speed: "44s", tilt: "7deg", offset: "0px" }
+    ];
+
+    const stage = document.querySelector("#stage");
+    let manual = 0;
+    let dragging = false;
+    let lastY = 0;
+    let velocity = 0;
+
+    function makeImage(src, alt) {
+      const img = document.createElement("img");
+      img.className = "tile";
+      img.src = src;
+      img.alt = alt;
+      img.loading = "eager";
+      img.draggable = false;
+      return img;
+    }
+
+    function createBand(config, bandIndex) {
+      const band = document.createElement("section");
+      const track = document.createElement("div");
+      const start = (bandIndex * 5) % imagePaths.length;
+      const ordered = Array.from({ length: 18 }, (_, index) => imagePaths[(start + index) % imagePaths.length]);
+      const looped = [...ordered, ...ordered];
+
+      band.className = "band";
+      band.style.top = config.top;
+      band.style.setProperty("--speed", config.speed);
+      band.style.setProperty("--tilt", config.tilt);
+      band.style.setProperty("--offset", config.offset);
+      band.style.setProperty("--curve", `${18 + bandIndex * 3}px`);
+
+      track.className = "track";
+      looped.forEach((src, index) => {
+        track.append(makeImage(src, `Image ${index + 1}`));
+      });
+
+      band.append(track);
+      stage.append(band);
+    }
+
+    function updateManualOffset() {
+      document.documentElement.style.setProperty("--manual", `${manual}px`);
+    }
+
+    function animateInertia() {
+      if (!dragging && Math.abs(velocity) > 0.08) {
+        manual += velocity;
+        velocity *= 0.92;
+        updateManualOffset();
+      }
+
+      requestAnimationFrame(animateInertia);
+    }
+
+    bandConfigs.forEach(createBand);
+    updateManualOffset();
+    animateInertia();
+
+    window.addEventListener("wheel", event => {
+      manual += event.deltaY * 0.8;
+      velocity = event.deltaY * 0.12;
+      updateManualOffset();
+    }, { passive: true });
+
+    window.addEventListener("pointerdown", event => {
+      dragging = true;
+      lastY = event.clientY;
+      velocity = 0;
+      document.body.classList.add("is-dragging");
+    });
+
+    window.addEventListener("pointermove", event => {
+      if (!dragging) return;
+      const delta = event.clientY - lastY;
+      manual += delta * 2;
+      velocity = delta * 0.34;
+      lastY = event.clientY;
+      updateManualOffset();
+    });
+
+    for (const type of ["pointerup", "pointercancel", "pointerleave"]) {
+      window.addEventListener(type, () => {
+        dragging = false;
+        document.body.classList.remove("is-dragging");
+      });
+    }
+
+    window.addEventListener("keydown", event => {
+      if (event.key === "ArrowRight") {
+        manual -= 70;
+        velocity = -9;
+        updateManualOffset();
+      }
+
+      if (event.key === "ArrowLeft") {
+        manual += 70;
+        velocity = 9;
+        updateManualOffset();
+      }
+    });
+  </script>
+</body>
+</html>
+

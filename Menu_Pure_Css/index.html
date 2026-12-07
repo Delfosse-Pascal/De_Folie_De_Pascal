@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Menu Pure CSS</title>
+  <style>
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      width: 100%;
+      min-height: 100%;
+      margin: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      color: #222;
+      background: #ececec;
+      font-family: "Arial", "Helvetica", sans-serif;
+      font-size: clamp(1rem, 2vw + 0.5rem, 2rem);
+      --row-height: 80px;
+    }
+
+    .wrapper {
+      position: relative;
+      width: min(500px, calc(100vw - 48px));
+      margin: 24px;
+      --total: 6;
+    }
+
+    .item {
+      position: relative;
+      height: var(--row-height);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      user-select: none;
+      letter-spacing: 0;
+    }
+
+    .item input {
+      position: absolute;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .item::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: 10;
+      border-bottom: 1px solid currentColor;
+      pointer-events: none;
+    }
+
+    .marquee-list {
+      position: absolute;
+      inset: 0;
+      clip-path: polygon(0 0, 100% 0, 100% 0, 0 0);
+      background: #fff;
+      mask: linear-gradient(90deg, transparent, #000 10% 90%, transparent);
+      pointer-events: none;
+      transition: clip-path 0.3s ease;
+      will-change: clip-path;
+    }
+
+    .wrapper:has(.item:nth-child(1) input:checked) .marquee-list {
+      clip-path: polygon(0 calc(0 * 100% / var(--total)), 100% calc(0 * 100% / var(--total)), 100% calc(1 * 100% / var(--total)), 0 calc(1 * 100% / var(--total)));
+    }
+
+    .wrapper:has(.item:nth-child(2) input:checked) .marquee-list {
+      clip-path: polygon(0 calc(1 * 100% / var(--total)), 100% calc(1 * 100% / var(--total)), 100% calc(2 * 100% / var(--total)), 0 calc(2 * 100% / var(--total)));
+    }
+
+    .wrapper:has(.item:nth-child(3) input:checked) .marquee-list {
+      clip-path: polygon(0 calc(2 * 100% / var(--total)), 100% calc(2 * 100% / var(--total)), 100% calc(3 * 100% / var(--total)), 0 calc(3 * 100% / var(--total)));
+    }
+
+    .wrapper:has(.item:nth-child(4) input:checked) .marquee-list {
+      clip-path: polygon(0 calc(3 * 100% / var(--total)), 100% calc(3 * 100% / var(--total)), 100% calc(4 * 100% / var(--total)), 0 calc(4 * 100% / var(--total)));
+    }
+
+    .wrapper:has(.item:nth-child(5) input:checked) .marquee-list {
+      clip-path: polygon(0 calc(4 * 100% / var(--total)), 100% calc(4 * 100% / var(--total)), 100% calc(5 * 100% / var(--total)), 0 calc(5 * 100% / var(--total)));
+    }
+
+    .wrapper:has(.item:nth-child(6) input:checked) .marquee-list {
+      clip-path: polygon(0 calc(5 * 100% / var(--total)), 100% calc(5 * 100% / var(--total)), 100% calc(6 * 100% / var(--total)), 0 calc(6 * 100% / var(--total)));
+    }
+
+    .marquee-row {
+      overflow: hidden;
+    }
+
+    .marquee-inner {
+      width: max-content;
+      height: var(--row-height);
+      display: flex;
+      align-items: center;
+      gap: 48px;
+      padding-left: 48px;
+      animation: marquee 12s linear infinite;
+    }
+
+    .marquee-row:nth-child(even) .marquee-inner {
+      animation-direction: reverse;
+    }
+
+    .marquee-inner span {
+      white-space: nowrap;
+    }
+
+    .marquee-inner img {
+      width: 150px;
+      aspect-ratio: 3;
+      border-radius: 999px;
+      object-fit: cover;
+      display: block;
+    }
+
+    @keyframes marquee {
+      to {
+        transform: translateX(-50%);
+      }
+    }
+
+    @media (max-width: 560px) {
+      body {
+        --row-height: 68px;
+      }
+
+      .marquee-inner {
+        gap: 28px;
+        padding-left: 28px;
+      }
+
+      .marquee-inner img {
+        width: 116px;
+      }
+    }
+  </style>
+  <!-- Commandes locales: Accueil, plein ecran, fondu entre pages. -->
+  <link rel="stylesheet" href="../site-local.css">
+  <script src="../site-local.js" defer></script>
+
+    <link rel="stylesheet" href="https://filedn.eu/llN3kr5vmyEBPIWCwFj3O6h/Site_Web/basedusite.css">
+    <link rel="stylesheet" href="https://filedn.eu/llN3kr5vmyEBPIWCwFj3O6h/Site_Web/style.css">
+    <script src="https://filedn.eu/llN3kr5vmyEBPIWCwFj3O6h/Site_Web/script.js" defer></script>
+    <script src="https://filedn.eu/llN3kr5vmyEBPIWCwFj3O6h/Site_Web/menu.js" defer></script>
+</head>
+<body>
+<div class="wrapper">
+    <label class="item">Vancouver
+      <input type="radio" name="city" value="Vancouver" checked>
+    </label>
+    <label class="item">Calgary
+      <input type="radio" name="city" value="Calgary">
+    </label>
+    <label class="item">Ottawa
+      <input type="radio" name="city" value="Ottawa">
+    </label>
+    <label class="item">Montreal
+      <input type="radio" name="city" value="Montreal">
+    </label>
+    <label class="item">Toronto
+      <input type="radio" name="city" value="Toronto">
+    </label>
+    <label class="item">Halifax
+      <input type="radio" name="city" value="Halifax">
+    </label>
+
+    <div class="marquee-list" aria-hidden="true">
+      <div class="marquee-row">
+        <div class="marquee-inner">
+          <span>Vancouver</span><img src="images2/photo-1731321680653-542179e90f02" alt=""><span>Vancouver</span><img src="images2/photo-1731321680653-542179e90f02" alt=""><span>Vancouver</span><img src="images2/photo-1731321680653-542179e90f02" alt=""><span>Vancouver</span><img src="images2/photo-1731321680653-542179e90f02" alt="">
+        </div>
+      </div>
+      <div class="marquee-row">
+        <div class="marquee-inner">
+          <span>Calgary</span><img src="images2/photo-1563245091-eb11b28ffff4" alt=""><span>Calgary</span><img src="images2/photo-1563245091-eb11b28ffff4" alt=""><span>Calgary</span><img src="images2/photo-1563245091-eb11b28ffff4" alt=""><span>Calgary</span><img src="images2/photo-1563245091-eb11b28ffff4" alt="">
+        </div>
+      </div>
+      <div class="marquee-row">
+        <div class="marquee-inner">
+          <span>Ottawa</span><img src="images2/photo-1626624659918-0908378a7001" alt=""><span>Ottawa</span><img src="images2/photo-1626624659918-0908378a7001" alt=""><span>Ottawa</span><img src="images2/photo-1626624659918-0908378a7001" alt=""><span>Ottawa</span><img src="images2/photo-1626624659918-0908378a7001" alt="">
+        </div>
+      </div>
+      <div class="marquee-row">
+        <div class="marquee-inner">
+          <span>Montreal</span><img src="images2/photo-1685681625665-b51add48cb50" alt=""><span>Montreal</span><img src="images2/photo-1685681625665-b51add48cb50" alt=""><span>Montreal</span><img src="images2/photo-1685681625665-b51add48cb50" alt=""><span>Montreal</span><img src="images2/photo-1685681625665-b51add48cb50" alt="">
+        </div>
+      </div>
+      <div class="marquee-row">
+        <div class="marquee-inner">
+          <span>Toronto</span><img src="images2/photo-1572548993480-049434a68ebf" alt=""><span>Toronto</span><img src="images2/photo-1572548993480-049434a68ebf" alt=""><span>Toronto</span><img src="images2/photo-1572548993480-049434a68ebf" alt=""><span>Toronto</span><img src="images2/photo-1572548993480-049434a68ebf" alt="">
+        </div>
+      </div>
+      <div class="marquee-row">
+        <div class="marquee-inner">
+          <span>Halifax</span><img src="images2/photo-1691345918991-d2308d908a3e" alt=""><span>Halifax</span><img src="images2/photo-1691345918991-d2308d908a3e" alt=""><span>Halifax</span><img src="images2/photo-1691345918991-d2308d908a3e" alt=""><span>Halifax</span><img src="images2/photo-1691345918991-d2308d908a3e" alt="">
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
+

@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Vertical Auto Slider 3D</title>
+  <style>
+    /* Page locale autonome: fond gris clair, plein ecran, aucun scroll. */
+    :root {
+      --body-bg: #eee9e2;
+      --tile-size: clamp(96px, 15vw, 210px);
+      --tile-gap: clamp(7px, 1vw, 14px);
+      --column-count: 5;
+      --tile-count: 10;
+      --duration: 26s;
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--body-bg);
+    }
+
+    body {
+      min-height: 100vh;
+    }
+
+    /* La page ne contient volontairement aucun texte, bouton, barre ou lien visible. */
+    .stage {
+      position: fixed;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.55), rgba(238, 233, 226, 0) 42%),
+        var(--body-bg);
+      perspective: 1100px;
+    }
+
+    .gallery {
+      width: min(104vw, 1500px);
+      height: min(112vh, 980px);
+      position: relative;
+      overflow: hidden;
+      transform-style: preserve-3d;
+      transform: rotateX(47deg) rotateY(18deg) rotateZ(-24deg) translate3d(-3vw, 3vh, 0);
+      transform-origin: 50% 50%;
+      filter: drop-shadow(0 34px 55px rgba(85, 78, 70, 0.18));
+      mask-image: linear-gradient(to bottom, transparent 0%, #000 12%, #000 88%, transparent 100%);
+    }
+
+    .columns {
+      position: absolute;
+      inset: -26% -18%;
+      display: grid;
+      grid-template-columns: repeat(var(--column-count), minmax(0, 1fr));
+      gap: var(--tile-gap);
+      transform-style: preserve-3d;
+    }
+
+    .column {
+      display: flex;
+      flex-direction: column;
+      gap: var(--tile-gap);
+      will-change: transform;
+    }
+
+    .column:nth-child(1),
+    .column:nth-child(4) {
+      padding-top: calc(var(--tile-size) * 0.55);
+    }
+
+    .column:nth-child(2),
+    .column:nth-child(5) {
+      padding-top: calc(var(--tile-size) * 0.25);
+    }
+
+    .tile {
+      flex: 0 0 var(--tile-size);
+      width: 100%;
+      min-height: var(--tile-size);
+      background-color: #d8d2c9;
+      background-position: center;
+      background-repeat: no-repeat;
+      background-size: cover;
+      box-shadow:
+        inset 0 0 0 1px rgba(255, 255, 255, 0.45),
+        0 16px 28px rgba(72, 63, 53, 0.22);
+      transform: translateZ(0);
+    }
+
+    .up {
+      animation: scroll-up var(--duration) linear infinite alternate;
+    }
+
+    .down {
+      animation: scroll-down var(--duration) linear infinite alternate;
+    }
+
+    @keyframes scroll-up {
+      from {
+        transform: translateY(0);
+      }
+      to {
+        transform: translateY(calc(-1 * ((var(--tile-size) + var(--tile-gap)) * 5)));
+      }
+    }
+
+    @keyframes scroll-down {
+      from {
+        transform: translateY(calc(-1 * ((var(--tile-size) + var(--tile-gap)) * 5)));
+      }
+      to {
+        transform: translateY(0);
+      }
+    }
+
+    @media (max-width: 720px) {
+      :root {
+        --tile-size: clamp(86px, 25vw, 150px);
+      }
+
+      .gallery {
+        width: 150vw;
+        height: 108vh;
+        transform: rotateX(48deg) rotateY(17deg) rotateZ(-24deg) translate3d(-12vw, 2vh, 0);
+      }
+    }
+  </style>
+  <!-- Commandes locales: Accueil, plein ecran, fondu entre pages. -->
+  <link rel="stylesheet" href="../site-local.css">
+  <script src="../site-local.js" defer></script>
+
+    <link rel="stylesheet" href="https://filedn.eu/llN3kr5vmyEBPIWCwFj3O6h/Site_Web/basedusite.css">
+    <link rel="stylesheet" href="https://filedn.eu/llN3kr5vmyEBPIWCwFj3O6h/Site_Web/style.css">
+    <script src="https://filedn.eu/llN3kr5vmyEBPIWCwFj3O6h/Site_Web/script.js" defer></script>
+    <script src="https://filedn.eu/llN3kr5vmyEBPIWCwFj3O6h/Site_Web/menu.js" defer></script>
+</head>
+<body>
+<main class="stage" aria-hidden="true">
+    <div class="gallery">
+      <div class="columns" id="columns"></div>
+    </div>
+  </main>
+
+  <script>
+    // Images copiees localement dans images2 pour que la page fonctionne sans l'export original.
+    const imageGroups = [
+      ["slide-01.jpg", "slide-02.jpg", "slide-03.jpg", "slide-04.jpg", "slide-05.jpg", "slide-06.jpg", "slide-07.jpg", "slide-08.jpg", "slide-09.jpg", "slide-10.jpg"],
+      ["slide-11.jpg", "slide-12.jpg", "slide-13.jpg", "slide-14.jpg", "slide-15.jpg", "slide-16.jpg", "slide-17.jpg", "slide-18.jpg", "slide-19.jpg", "slide-20.jpg"],
+      ["slide-21.jpg", "slide-22.jpg", "slide-23.jpg", "slide-24.jpg", "slide-25.jpg", "slide-26.jpg", "slide-27.jpg", "slide-28.jpg", "slide-29.jpg", "slide-30.jpg"],
+      ["slide-31.jpg", "slide-32.jpg", "slide-33.jpg", "slide-34.jpg", "slide-35.jpg", "slide-36.jpg", "slide-37.jpg", "slide-38.jpg", "slide-39.jpg", "slide-40.jpg"],
+      ["slide-41.jpg", "slide-42.jpg", "slide-43.jpg", "slide-44.jpg", "slide-45.jpg", "slide-46.jpg", "slide-47.jpg", "slide-48.jpg", "slide-49.jpg", "slide-50.jpg"]
+    ];
+
+    const columns = document.getElementById("columns");
+
+    imageGroups.forEach((group, index) => {
+      const column = document.createElement("div");
+      column.className = `column ${index % 2 === 0 ? "up" : "down"}`;
+
+      [...group, ...group].forEach((fileName) => {
+        const tile = document.createElement("div");
+        tile.className = "tile";
+        tile.style.backgroundImage = `url("images2/${fileName}")`;
+        column.appendChild(tile);
+      });
+
+      columns.appendChild(column);
+    });
+  </script>
+</body>
+</html>
+

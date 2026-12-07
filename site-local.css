@@ -1,0 +1,379 @@
+/* Habillage local du site galerie: mouvements doux et accueil. */
+:root {
+  --pascal-bg: #eef0eb;
+  --pascal-ink: #111827;
+  --pascal-muted: #61707f;
+  --pascal-line: rgba(17, 24, 39, 0.14);
+  --pascal-glass: rgba(255, 255, 255, 0.72);
+  --pascal-shadow: 0 18px 55px rgba(36, 48, 61, 0.18);
+}
+
+.pascal-gallery-page {
+  min-height: 100vh;
+  overflow-x: hidden;
+  color: var(--pascal-ink);
+  background: var(--pascal-bg);
+  font-family: Arial, Helvetica, sans-serif;
+  transition: background-color 3s linear, color 3s linear;
+}
+
+html {
+  transition: opacity 260ms ease;
+}
+
+html.pascal-leaving {
+  opacity: 0;
+}
+
+html.pascal-preview .pascal-utility-bar {
+  display: none !important;
+}
+
+.pascal-utility-bar {
+  position: fixed;
+  top: 14px;
+  right: 14px;
+  z-index: 2147483000;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  pointer-events: none;
+}
+
+.pascal-home-button,
+.pascal-fullscreen-button {
+  min-height: 34px;
+  border: 1px solid rgba(17, 24, 39, 0.16);
+  border-radius: 6px;
+  padding: 0 12px;
+  color: #111827;
+  background: rgba(255, 255, 255, 0.72);
+  box-shadow: 0 10px 28px rgba(17, 24, 39, 0.14);
+  font: 700 12px/1 Arial, Helvetica, sans-serif;
+  text-decoration: none;
+  backdrop-filter: blur(14px);
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.pascal-home-button:hover,
+.pascal-fullscreen-button:hover {
+  background: #fff;
+}
+
+.pascal-gallery-shell {
+  width: min(1480px, calc(100% - 32px));
+  margin: 0 auto;
+  padding: 24px 0 56px;
+}
+
+.pascal-hero {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 24px;
+  align-items: start;
+  justify-items: center;
+  margin-bottom: 22px;
+  text-align: center;
+}
+
+.pascal-kicker {
+  margin-bottom: 10px;
+  color: var(--pascal-muted);
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 0.18em;
+}
+
+.pascal-title {
+  margin: 0 auto;
+  max-width: 920px;
+  font-size: clamp(38px, 7vw, 112px);
+  line-height: 0.88;
+  letter-spacing: 0;
+}
+
+.pascal-lead {
+  max-width: 760px;
+  margin: 14px auto 0;
+  color: #465464;
+  font-size: clamp(16px, 1.4vw, 20px);
+  line-height: 1.55;
+}
+
+.pascal-toolbar {
+  position: sticky;
+  top: 12px;
+  z-index: 30;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  margin: 0 0 24px;
+  padding: 10px;
+  border: 1px solid var(--pascal-line);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.68);
+  box-shadow: 0 10px 26px rgba(36, 48, 61, 0.08);
+  backdrop-filter: blur(16px);
+}
+
+.pascal-filter,
+.pascal-music {
+  min-height: 40px;
+  border: 1px solid var(--pascal-line);
+  border-radius: 6px;
+  padding: 0 14px;
+  color: var(--pascal-ink);
+  background: rgba(255, 255, 255, 0.78);
+  font: 700 13px/1 Arial, Helvetica, sans-serif;
+  cursor: pointer;
+  transition: transform 180ms ease, border-color 180ms ease, background 180ms ease;
+}
+
+.pascal-filter:hover,
+.pascal-music:hover,
+.pascal-filter.is-active {
+  transform: translateY(-1px);
+  border-color: rgba(17, 24, 39, 0.32);
+  background: #fff;
+}
+
+.pascal-music {
+  margin-left: auto;
+}
+
+.pascal-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 18px;
+}
+
+.pascal-card {
+  position: relative;
+  min-height: 330px;
+  overflow: hidden;
+  border: 1px solid var(--pascal-line);
+  border-radius: 8px;
+  color: inherit;
+  background: linear-gradient(180deg, var(--pascal-card-bg, var(--pascal-glass)), rgba(255, 255, 255, 0.7));
+  box-shadow: var(--pascal-shadow);
+  text-decoration: none;
+  transform: translateY(20px);
+  opacity: 0;
+  animation: pascal-card-in 720ms cubic-bezier(.2, .8, .2, 1) forwards;
+  animation-delay: calc(var(--i, 0) * 38ms);
+}
+
+.pascal-card:nth-child(35n + 1) {
+  --pascal-card-bg: #ffe0e9;
+}
+
+.pascal-card:nth-child(35n + 2) {
+  --pascal-card-bg: #e1f5ff;
+}
+
+.pascal-card:nth-child(35n + 3) {
+  --pascal-card-bg: #e7f8dc;
+}
+
+.pascal-card:nth-child(35n + 4) {
+  --pascal-card-bg: #fff1c9;
+}
+
+.pascal-card:nth-child(35n + 5) {
+  --pascal-card-bg: #eadfff;
+}
+
+.pascal-card:nth-child(35n + 6) {
+  --pascal-card-bg: #dff8f2;
+}
+
+.pascal-card:nth-child(35n + 7) {
+  --pascal-card-bg: #ffe6d5;
+}
+
+.pascal-card:nth-child(35n + 8) {
+  --pascal-card-bg: #dfe8ff;
+}
+
+.pascal-card:nth-child(35n + 9) {
+  --pascal-card-bg: #f8e0f3;
+}
+
+.pascal-card:nth-child(35n + 10) {
+  --pascal-card-bg: #eaf2d7;
+}
+
+.pascal-card:nth-child(35n + 11) {
+  --pascal-card-bg: #d9f0ff;
+}
+
+.pascal-card:nth-child(35n + 12) {
+  --pascal-card-bg: #fff0df;
+}
+
+.pascal-card:nth-child(35n + 13) {
+  --pascal-card-bg: #e3fff0;
+}
+
+.pascal-card:nth-child(35n + 14) {
+  --pascal-card-bg: #f1e4ff;
+}
+
+.pascal-card:nth-child(35n + 15) {
+  --pascal-card-bg: #fff7d8;
+}
+
+.pascal-card:nth-child(35n + 16) {
+  --pascal-card-bg: #dff4ea;
+}
+
+.pascal-card:nth-child(35n + 17) {
+  --pascal-card-bg: #fbe2df;
+}
+
+.pascal-card:nth-child(35n + 18) {
+  --pascal-card-bg: #e4f0ff;
+}
+
+.pascal-card:nth-child(35n + 19) {
+  --pascal-card-bg: #f0f7df;
+}
+
+.pascal-card:nth-child(35n + 20) {
+  --pascal-card-bg: #ffe3f7;
+}
+
+.pascal-card:nth-child(35n + 21) {
+  --pascal-card-bg: #dcfbff;
+}
+
+.pascal-card:nth-child(35n + 22) {
+  --pascal-card-bg: #fce8c8;
+}
+
+.pascal-card:nth-child(35n + 23) {
+  --pascal-card-bg: #e9e6ff;
+}
+
+.pascal-card:nth-child(35n + 24) {
+  --pascal-card-bg: #ddf6df;
+}
+
+.pascal-card:nth-child(35n + 25) {
+  --pascal-card-bg: #ffdfe0;
+}
+
+.pascal-card:nth-child(35n + 26) {
+  --pascal-card-bg: #e3f7f6;
+}
+
+.pascal-card:nth-child(35n + 27) {
+  --pascal-card-bg: #f9e8ff;
+}
+
+.pascal-card:nth-child(35n + 28) {
+  --pascal-card-bg: #edf0cf;
+}
+
+.pascal-card:nth-child(35n + 29) {
+  --pascal-card-bg: #dbe9ff;
+}
+
+.pascal-card:nth-child(35n + 30) {
+  --pascal-card-bg: #ffe8ed;
+}
+
+.pascal-card:nth-child(35n + 31) {
+  --pascal-card-bg: #e8ffe0;
+}
+
+.pascal-card:nth-child(35n + 32) {
+  --pascal-card-bg: #fff4e4;
+}
+
+.pascal-card:nth-child(35n + 33) {
+  --pascal-card-bg: #e0e8f8;
+}
+
+.pascal-card:nth-child(35n + 34) {
+  --pascal-card-bg: #f5f0d9;
+}
+
+.pascal-card:nth-child(35n + 35) {
+  --pascal-card-bg: #dff1ff;
+}
+
+.pascal-card:hover {
+  transform: translateY(-5px);
+}
+
+.pascal-preview-wrap {
+  height: 210px;
+  overflow: hidden;
+  background: #d7dce0;
+}
+
+.pascal-preview-frame {
+  width: 400%;
+  height: 400%;
+  border: 0;
+  pointer-events: none;
+  transform: scale(0.25);
+  transform-origin: 0 0;
+}
+
+.pascal-card-body {
+  padding: 15px;
+  background: color-mix(in srgb, var(--pascal-card-bg, #fff) 70%, #fff 30%);
+}
+
+.pascal-card-title {
+  margin: 0 0 9px;
+  font-size: 18px;
+  line-height: 1.2;
+}
+
+.pascal-card-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  color: var(--pascal-muted);
+  font-size: 12px;
+}
+
+.pascal-pill {
+  border: 1px solid var(--pascal-line);
+  border-radius: 999px;
+  padding: 4px 8px;
+  background: rgba(255, 255, 255, 0.58);
+}
+
+.pascal-empty {
+  color: var(--pascal-muted);
+  padding: 18px 0;
+}
+
+@keyframes pascal-card-in {
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+@media (max-width: 760px) {
+  .pascal-hero {
+    grid-template-columns: 1fr;
+  }
+
+  .pascal-toolbar {
+    position: relative;
+    top: auto;
+  }
+
+  .pascal-music {
+    width: 100%;
+    margin-left: 0;
+  }
+}

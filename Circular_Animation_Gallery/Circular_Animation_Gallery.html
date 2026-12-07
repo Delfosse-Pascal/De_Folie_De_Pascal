@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Circular Animation Gallery</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    :root {
+      color-scheme: light dark;
+      --bg-dark: rgb(16, 24, 40);
+      --bg-light: rgb(248, 244, 238);
+      --txt-light: rgb(10, 10, 10);
+      --txt-dark: rgb(245, 245, 245);
+      --line-light: rgba(0, 0, 0, .25);
+      --line-dark: rgba(255, 255, 255, .25);
+      --clr-bg: light-dark(var(--bg-light), var(--bg-dark));
+      --clr-txt: light-dark(var(--txt-light), var(--txt-dark));
+      --clr-lines: light-dark(var(--line-light), var(--line-dark));
+      --progress: 0;
+      font-family: "Segoe UI", system-ui, sans-serif;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      min-height: 1200svh;
+      margin: 0;
+      overflow-x: hidden;
+      background:
+        radial-gradient(circle at 50% 20%, light-dark(rgba(255, 255, 255, .9), rgba(255, 255, 255, .09)), transparent 18rem),
+        var(--clr-bg);
+      color: var(--clr-txt);
+    }
+
+    .intro {
+      position: fixed;
+      top: 1.35rem;
+      left: 50%;
+      z-index: 4;
+      width: min(42rem, calc(100vw - 2rem));
+      translate: -50% 0;
+      text-align: center;
+      pointer-events: none;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(1.05rem, 2.5vw, 1.35rem);
+      font-weight: 650;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+    }
+
+    .intro p {
+      margin: .25rem 0 0;
+      color: color-mix(in srgb, var(--clr-txt), transparent 36%);
+      font-size: .88rem;
+    }
+
+    .wrapper {
+      --card-border-radius: 14px;
+      --card-width: max(150px, 20vw);
+      --card-height: calc(var(--card-width) * 6 / 4);
+      --cards: 20;
+      --radius: calc(var(--card-width) * var(--cards) / 6.2832);
+      position: fixed;
+      left: 50%;
+      top: calc(50% + var(--radius) + var(--card-height) * .62);
+      z-index: 2;
+      width: 0;
+      height: 0;
+      translate: -50% 0;
+      transform-origin: center center;
+      pointer-events: none;
+    }
+
+    .card {
+      --i: 0;
+      --angle: 0deg;
+      --focus: 0;
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: var(--card-width);
+      aspect-ratio: 4 / 6;
+      border-radius: var(--card-border-radius);
+      filter: blur(calc((1 - var(--focus)) * 4.5px)) grayscale(calc((1 - var(--focus)) * .85));
+      opacity: calc(.24 + var(--focus) * .76);
+      transform:
+        rotate(var(--angle))
+        translateY(calc(-1 * var(--radius)))
+        rotate(calc(-1 * var(--angle)))
+        translate(-50%, -100%);
+      transform-origin: center bottom;
+      transition: filter 300ms ease, opacity 300ms ease, scale 300ms ease;
+      scale: calc(.86 + var(--focus) * .14);
+      pointer-events: auto;
+    }
+
+    .card::after {
+      content: attr(data-title);
+      position: absolute;
+      top: 100%;
+      left: .8rem;
+      margin-top: .45rem;
+      opacity: var(--focus);
+      translate: 0 calc(-7rem * (1 - var(--focus)));
+      color: var(--clr-txt);
+      font-family: "Segoe Print", "Comic Sans MS", cursive;
+      font-size: clamp(1rem, 2vw, 1.6rem);
+      line-height: 1;
+      white-space: nowrap;
+      transition: opacity 300ms ease, translate 300ms ease;
+    }
+
+    .card img {
+      width: 100%;
+      height: 100%;
+      display: block;
+      object-fit: cover;
+      border-radius: inherit;
+      box-shadow: 0 1rem 2.8rem rgba(0, 0, 0, .28);
+      background: rgba(255, 255, 255, .12);
+    }
+
+    .progress {
+      position: fixed;
+      left: 1.2rem;
+      top: 50%;
+      z-index: 5;
+      width: 1px;
+      height: 9rem;
+      translate: 0 -50%;
+      background: var(--clr-lines);
+    }
+
+    .progress span {
+      display: block;
+      width: 100%;
+      height: calc(var(--progress) * 100%);
+      background: var(--clr-txt);
+    }
+
+    .counter {
+      position: fixed;
+      right: 1.2rem;
+      bottom: 1rem;
+      z-index: 5;
+      color: color-mix(in srgb, var(--clr-txt), transparent 28%);
+      font-size: .8rem;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .mouse {
+      position: fixed;
+      left: 50%;
+      bottom: 1rem;
+      z-index: 5;
+      width: 42px;
+      height: 42px;
+      translate: -50% 0;
+      color: color-mix(in srgb, var(--clr-txt), transparent 12%);
+      opacity: calc(1 - min(var(--progress) * 7, 1));
+      pointer-events: none;
+    }
+
+    .fallback {
+      display: none;
+      position: fixed;
+      left: 50%;
+      bottom: 1rem;
+      z-index: 6;
+      width: min(32rem, calc(100vw - 2rem));
+      translate: -50% 0;
+      padding: .7rem .9rem;
+      border: 1px solid var(--clr-lines);
+      border-radius: .5rem;
+      background: color-mix(in srgb, var(--clr-bg), transparent 10%);
+      color: color-mix(in srgb, var(--clr-txt), transparent 20%);
+      text-align: center;
+      font-size: .82rem;
+    }
+
+    @media (max-width: 760px) {
+      body {
+        min-height: 1000svh;
+      }
+
+      .intro {
+        top: .9rem;
+      }
+
+      .intro p {
+        display: none;
+      }
+
+      .wrapper {
+        --card-width: max(118px, 40vw);
+        top: calc(50% + var(--radius) + var(--card-height) * .56);
+      }
+
+      .progress,
+      .counter {
+        display: none;
+      }
+    }
+  </style>
+  <!-- Commandes locales: Accueil, plein ecran, fondu entre pages. -->
+  <link rel="stylesheet" href="../site-local.css">
+  <script src="../site-local.js" defer></script>
+
+    <link rel="stylesheet" href="https://filedn.eu/llN3kr5vmyEBPIWCwFj3O6h/Site_Web/basedusite.css">
+    <link rel="stylesheet" href="https://filedn.eu/llN3kr5vmyEBPIWCwFj3O6h/Site_Web/style.css">
+    <script src="https://filedn.eu/llN3kr5vmyEBPIWCwFj3O6h/Site_Web/script.js" defer></script>
+    <script src="https://filedn.eu/llN3kr5vmyEBPIWCwFj3O6h/Site_Web/menu.js" defer></script>
+</head>
+<body>
+<header class="intro">
+    <h1>Circular animation gallery</h1>
+    <p>Galerie locale au scroll, adaptee depuis le code original exporte.</p>
+  </header>
+
+  <main class="wrapper" aria-label="Galerie circulaire">
+    <article class="card" style="--i: 0" data-title="A misty Morning"><img src="images2/634-1200x1200.jpg" alt="A misty Morning"></article>
+    <article class="card" style="--i: 1" data-title="Harvest"><img src="images2/228-1200x1200.jpg" alt="Harvest"></article>
+    <article class="card" style="--i: 2" data-title="Waiting"><img src="images2/661-1200x1200.jpg" alt="Waiting"></article>
+    <article class="card" style="--i: 3" data-title="Time for Everything"><img src="images2/380-1200x1200.jpg" alt="Time for Everything"></article>
+    <article class="card" style="--i: 4" data-title="Cross over"><img src="images2/392-1200x1200.jpg" alt="Cross over"></article>
+    <article class="card" style="--i: 5" data-title="In The City"><img src="images2/238-1200x1200.jpg" alt="In The City"></article>
+    <article class="card" style="--i: 6" data-title="A Boat Trip"><img src="images2/469-1200x1200.jpg" alt="A Boat Trip"></article>
+    <article class="card" style="--i: 7" data-title="Waiting"><img src="images2/311-1200x1200.jpg" alt="Waiting"></article>
+    <article class="card" style="--i: 8" data-title="Stories to tell"><img src="images2/515-1200x1200.jpg" alt="Stories to tell"></article>
+    <article class="card" style="--i: 9" data-title="A Perfect Day"><img src="images2/521-1200x1200.jpg" alt="A Perfect Day"></article>
+    <article class="card" style="--i: 10" data-title="Riding the Curve"><img src="images2/549-1200x1200.jpg" alt="Riding the Curve"></article>
+    <article class="card" style="--i: 11" data-title="Raindrops"><img src="images2/178-1200x1200.jpg" alt="Raindrops"></article>
+    <article class="card" style="--i: 12" data-title="Gone Sailing"><img src="images2/637-1200x1200.jpg" alt="Gone Sailing"></article>
+    <article class="card" style="--i: 13" data-title="The Watch Tower"><img src="images2/641-1200x1200.jpg" alt="The Watch Tower"></article>
+    <article class="card" style="--i: 14" data-title="Leaving"><img src="images2/669-1200x1200.jpg" alt="Leaving"></article>
+    <article class="card" style="--i: 15" data-title="Above the Clouds"><img src="images2/685-1200x1200.jpg" alt="Above the Clouds"></article>
+    <article class="card" style="--i: 16" data-title="Open Window"><img src="images2/505-1200x1200.jpg" alt="Open Window"></article>
+    <article class="card" style="--i: 17" data-title="Green Morning"><img src="images2/699-1200x1200.jpg" alt="Green Morning"></article>
+    <article class="card" style="--i: 18" data-title="Quiet House"><img src="images2/513-1200x1200.jpg" alt="Quiet House"></article>
+    <article class="card" style="--i: 19" data-title="Contemplation!"><img src="images2/773-1200x1200.jpg" alt="Contemplation"></article>
+  </main>
+
+  <div class="progress" aria-hidden="true"><span></span></div>
+  <div class="counter" id="counter" aria-live="polite">01 / 20</div>
+  <p class="fallback">Votre navigateur ne supporte pas completement offset-path; la page reste locale, mais l'effet circulaire peut etre limite.</p>
+
+  <svg viewBox="0 0 24 40" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mouse" aria-hidden="true">
+    <path d="M6 3m0 4a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4v10a4 4 0 0 1 -4 4h-4a4 4 0 0 1 -4 -4z"></path>
+    <path d="M12 7v4"></path>
+    <path d="M8 26l4 4 4 -4">
+      <animateTransform attributeName="transform" type="translate" values="0 0; 0 4; 0 0" dur="1s" repeatCount="indefinite"></animateTransform>
+    </path>
+  </svg>
+
+  <script>
+    if ("scrollRestoration" in history) {
+      history.scrollRestoration = "manual";
+    }
+
+    const root = document.documentElement;
+    const cards = [...document.querySelectorAll(".card")];
+    const counter = document.querySelector("#counter");
+    const total = cards.length;
+
+    function updateGallery() {
+      const maxScroll = document.documentElement.scrollHeight - innerHeight;
+      const progress = maxScroll > 0 ? scrollY / maxScroll : 0;
+      const current = progress * (total - 1);
+      const activeIndex = Math.min(total - 1, Math.round(progress * (total - 1)));
+
+      root.style.setProperty("--progress", progress.toFixed(4));
+
+      cards.forEach((card, index) => {
+        const angle = ((index - current) / total) * 360;
+        const raw = Math.abs(index - current);
+        const circular = Math.min(raw, total - raw);
+        const focus = Math.max(0, 1 - circular / 3);
+        card.style.setProperty("--angle", `${angle}deg`);
+        card.style.setProperty("--focus", focus.toFixed(3));
+        card.style.zIndex = String(Math.round(focus * 100));
+      });
+
+      counter.textContent = `${String(activeIndex + 1).padStart(2, "0")} / ${total}`;
+    }
+
+    addEventListener("scroll", updateGallery, { passive: true });
+    addEventListener("resize", updateGallery);
+    addEventListener("load", () => {
+      if (!location.hash) scrollTo(0, 0);
+      updateGallery();
+    });
+    updateGallery();
+  </script>
+</body>
+</html>
+

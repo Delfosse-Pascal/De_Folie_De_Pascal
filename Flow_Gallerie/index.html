@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Flow Gallery</title>
+  <style>
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      width: 100%;
+      min-height: 100%;
+      margin: 0;
+      background: #0a0a0f;
+      color: #fff;
+      font-family: "Segoe UI", system-ui, sans-serif;
+      overflow: hidden;
+    }
+
+    body {
+      min-height: 100dvh;
+    }
+
+    .root {
+      --perspective: 100px;
+      --xoffset: 600px;
+      --yoffset: 200px;
+      --rotation: 16deg;
+      --blur: 2px;
+      --item-width: min(640px, 72vw);
+      --duration: 0.55s;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 1.5rem;
+      padding: 3rem 0 2rem;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 50% 45%, rgb(255 255 255 / 0.09), transparent 34rem),
+        #0a0a0f;
+    }
+
+    .gallery {
+      position: relative;
+      width: 100%;
+      isolation: isolate;
+    }
+
+    .slideArea {
+      position: relative;
+      min-height: min(56vw, 46rem);
+      display: grid;
+      place-items: center;
+    }
+
+    .main {
+      width: 100%;
+      display: grid;
+      grid-template-areas: "item";
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      position: relative;
+      pointer-events: none;
+    }
+
+    .item {
+      --center-offset: 0;
+      --i: 0;
+      grid-area: item;
+      width: var(--item-width);
+      margin: 0 auto;
+      padding: 0;
+      transform: translateX(0);
+      z-index: calc(30 - var(--center-offset));
+      pointer-events: auto;
+    }
+
+    [data-side="prev"].item {
+      z-index: calc(20 - var(--center-offset));
+    }
+
+    .slide {
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      border-radius: 8px;
+      overflow: hidden;
+      position: relative;
+      background: #111;
+      box-shadow: 0 2rem 4rem rgb(0 0 0 / 0.42);
+      transition:
+        transform var(--duration),
+        filter var(--duration),
+        opacity var(--duration);
+    }
+
+    .slide img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    [data-side="active"] .slide {
+      filter: none;
+      opacity: 1;
+      transform: perspective(var(--perspective));
+    }
+
+    [data-side="prev"] .slide {
+      filter: blur(calc(var(--center-offset) * var(--blur)));
+      opacity: calc(1 - var(--center-offset) * 0.68);
+      transform:
+        perspective(var(--perspective))
+        translateX(calc(var(--center-offset) * -1 * var(--xoffset)))
+        translateY(calc(var(--center-offset) * -1 * var(--yoffset)))
+        translateZ(calc(var(--center-offset) * 40px))
+        rotateZ(calc(var(--center-offset) * -1 * var(--rotation) + sin(calc(var(--i) * 1rad)) * 6deg));
+    }
+
+    [data-side="next"] .slide {
+      filter: blur(calc(var(--center-offset) * var(--blur)));
+      opacity: calc(1 - var(--center-offset) * 0.3);
+      transform:
+        perspective(var(--perspective))
+        translateX(calc(var(--center-offset) * var(--xoffset)))
+        translateY(calc(var(--center-offset) * var(--yoffset)))
+        translateZ(calc(var(--center-offset) * -80px))
+        rotateZ(calc(var(--center-offset) * var(--rotation) + sin(calc(var(--i) * 1.7rad)) * 6deg));
+    }
+
+    .navButton {
+      appearance: none;
+      width: 3rem;
+      height: 3rem;
+      border: 1px solid rgb(255 255 255 / 0.2);
+      border-radius: 50%;
+      color: #fff;
+      background: rgb(255 255 255 / 0.12);
+      backdrop-filter: blur(8px);
+      display: grid;
+      place-items: center;
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      cursor: pointer;
+      z-index: 100;
+      transition: background 0.2s, border-color 0.2s, transform 0.2s;
+    }
+
+    .navButton:hover {
+      background: rgb(255 255 255 / 0.25);
+      border-color: rgb(255 255 255 / 0.4);
+      transform: translateY(-50%) scale(1.04);
+    }
+
+    .navButton:focus-visible {
+      outline: 0.2rem solid #fff;
+      outline-offset: 0.2rem;
+    }
+
+    .navPrev {
+      left: 1rem;
+    }
+
+    .navNext {
+      right: 1rem;
+    }
+
+    .thumbs {
+      display: flex;
+      gap: 0.5rem;
+      justify-content: center;
+      list-style: none;
+      margin: 10px 0 0;
+      overflow-x: auto;
+      padding: 0 1.5rem;
+      position: relative;
+      z-index: 10;
+      scrollbar-width: thin;
+      scrollbar-color: rgb(255 255 255 / 0.25) transparent;
+    }
+
+    .thumbItem {
+      flex: 0 0 auto;
+      line-height: 0;
+    }
+
+    .thumbButton {
+      appearance: none;
+      width: 88px;
+      height: 52px;
+      padding: 0;
+      border: 2px solid transparent;
+      border-radius: 5px;
+      overflow: hidden;
+      display: block;
+      background: none;
+      cursor: pointer;
+      opacity: 0.45;
+      transition: opacity 0.2s, border-color 0.2s, transform 0.2s;
+    }
+
+    .thumbButton img {
+      width: 100%;
+      height: 100%;
+      display: block;
+      object-fit: cover;
+    }
+
+    .thumbButton[aria-current="true"] {
+      border-color: #fff;
+      opacity: 1;
+    }
+
+    .thumbButton:hover {
+      opacity: 0.85;
+      transform: translateY(-1px);
+    }
+
+    .srOnly {
+      width: 1px;
+      height: 1px;
+      border: 0;
+      clip: rect(0 0 0 0);
+      margin: -1px;
+      overflow: hidden;
+      padding: 0;
+      position: absolute;
+    }
+
+    @media (max-width: 48rem) {
+      .root {
+        --item-width: min(84vw, 640px);
+        --xoffset: 360px;
+        --yoffset: 150px;
+        padding: 2rem 0 1.25rem;
+      }
+
+      .slideArea {
+        min-height: 65vh;
+      }
+
+      .navPrev {
+        left: 0.55rem;
+      }
+
+      .navNext {
+        right: 0.55rem;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .slide,
+      .navButton,
+      .thumbButton {
+        transition: none;
+      }
+    }
+  </style>
+  <!-- Commandes locales: Accueil, plein ecran, fondu entre pages. -->
+  <link rel="stylesheet" href="../site-local.css">
+  <script src="../site-local.js" defer></script>
+
+    <link rel="stylesheet" href="https://filedn.eu/llN3kr5vmyEBPIWCwFj3O6h/Site_Web/basedusite.css">
+    <link rel="stylesheet" href="https://filedn.eu/llN3kr5vmyEBPIWCwFj3O6h/Site_Web/style.css">
+    <script src="https://filedn.eu/llN3kr5vmyEBPIWCwFj3O6h/Site_Web/script.js" defer></script>
+    <script src="https://filedn.eu/llN3kr5vmyEBPIWCwFj3O6h/Site_Web/menu.js" defer></script>
+</head>
+<body>
+<main class="root">
+    <section class="gallery" aria-label="Flow gallery">
+      <div class="slideArea">
+        <ul class="main" id="slides"></ul>
+        <button class="navButton navPrev" type="button" aria-label="Image precedente">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="15 18 9 12 15 6"></polyline>
+          </svg>
+        </button>
+        <button class="navButton navNext" type="button" aria-label="Image suivante">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="9 18 15 12 9 6"></polyline>
+          </svg>
+        </button>
+      </div>
+      <ul class="thumbs" id="thumbs" aria-label="Miniatures"></ul>
+      <p class="srOnly" id="status" aria-live="polite"></p>
+    </section>
+  </main>
+
+  <script>
+    const items = [
+      {
+        image: "images2/photo-1500534314209-a25ddb2bd429.jpg",
+        thumb: "images2/photo-1500534314209-a25ddb2bd429(1).jpg",
+        alt: "Sun rays through a forest"
+      },
+      {
+        image: "images2/photo-1519681393784-d120267933ba.jpg",
+        thumb: "images2/photo-1519681393784-d120267933ba(1).jpg",
+        alt: "Snow-capped mountain peak at night"
+      },
+      {
+        image: "images2/photo-1506905925346-21bda4d32df4.jpg",
+        thumb: "images2/photo-1506905925346-21bda4d32df4(1).jpg",
+        alt: "Mountain reflected in a still lake"
+      },
+      {
+        image: "images2/photo-1501854140801-50d01698950b.jpg",
+        thumb: "images2/photo-1501854140801-50d01698950b(1).jpg",
+        alt: "Aerial view of green hills"
+      },
+      {
+        image: "images2/photo-1465146344425-f00d5f5c8f07.jpg",
+        thumb: "images2/photo-1465146344425-f00d5f5c8f07(1).jpg",
+        alt: "Orange wildflower field"
+      },
+      {
+        image: "images2/photo-1547234935-80c7145ec969.jpg",
+        thumb: "images2/photo-1547234935-80c7145ec969(1).jpg",
+        alt: "Tropical beach with clear water"
+      }
+    ];
+
+    const slides = document.querySelector("#slides");
+    const thumbs = document.querySelector("#thumbs");
+    const status = document.querySelector("#status");
+    const prevButton = document.querySelector(".navPrev");
+    const nextButton = document.querySelector(".navNext");
+    let selected = 3;
+
+    function signedDistance(index) {
+      const total = items.length;
+      const raw = index - selected;
+      const wrapped = raw > total / 2 ? raw - total : raw < -total / 2 ? raw + total : raw;
+      return wrapped;
+    }
+
+    function sideFor(offset) {
+      if (offset === 0) return "active";
+      return offset < 0 ? "prev" : "next";
+    }
+
+    function render() {
+      slides.textContent = "";
+      thumbs.textContent = "";
+
+      items.forEach((item, index) => {
+        const offset = signedDistance(index);
+        const side = sideFor(offset);
+        const centerOffset = Math.abs(offset);
+
+        const li = document.createElement("li");
+        li.className = "item";
+        li.dataset.side = side;
+        li.tabIndex = side === "active" ? 0 : -1;
+        li.ariaHidden = side === "active" ? "false" : "true";
+        li.style.setProperty("--i", index);
+        li.style.setProperty("--center-offset", centerOffset);
+
+        const slide = document.createElement("div");
+        slide.className = "slide";
+
+        const img = document.createElement("img");
+        img.src = item.image;
+        img.alt = item.alt;
+        img.loading = centerOffset <= 1 ? "eager" : "lazy";
+
+        slide.append(img);
+        li.append(slide);
+        slides.append(li);
+
+        const thumbItem = document.createElement("li");
+        thumbItem.className = "thumbItem";
+
+        const thumbButton = document.createElement("button");
+        thumbButton.className = "thumbButton";
+        thumbButton.type = "button";
+        thumbButton.setAttribute("aria-label", `Image ${index + 1}`);
+        thumbButton.setAttribute("aria-current", index === selected ? "true" : "false");
+        thumbButton.addEventListener("click", () => select(index));
+
+        const thumbImg = document.createElement("img");
+        thumbImg.src = item.thumb;
+        thumbImg.alt = item.alt;
+
+        thumbButton.append(thumbImg);
+        thumbItem.append(thumbButton);
+        thumbs.append(thumbItem);
+      });
+
+      status.textContent = `Item ${selected + 1} of ${items.length}.`;
+    }
+
+    function select(index) {
+      selected = (index + items.length) % items.length;
+      render();
+    }
+
+    prevButton.addEventListener("click", () => select(selected - 1));
+    nextButton.addEventListener("click", () => select(selected + 1));
+
+    window.addEventListener("keydown", event => {
+      if (event.key === "ArrowLeft") select(selected - 1);
+      if (event.key === "ArrowRight") select(selected + 1);
+    });
+
+    render();
+  </script>
+</body>
+</html>
+

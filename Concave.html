@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Concave Gallery</title>
+  <style>
+    /* Code adapte du carousel CSS 3D original de thebabydino. */
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      display: grid;
+      height: 100%;
+      margin: 0;
+    }
+
+    body {
+      overflow: hidden;
+      background: #fff3ed;
+      font-family: Arial, sans-serif;
+    }
+
+    .scene,
+    .a3d {
+      display: grid;
+    }
+
+    .scene {
+      overflow: hidden;
+      perspective: 35em;
+      mask: linear-gradient(90deg, #0000, red 20% 80%, #0000);
+    }
+
+    .a3d {
+      --n: 24;
+      place-self: center;
+      transform-style: preserve-3d;
+      animation: ry 64s linear infinite;
+    }
+
+    @keyframes ry {
+      to {
+        rotate: y 1turn;
+      }
+    }
+
+    .card {
+      --w: min(17.5em, 38vw);
+      --ba: 1turn / var(--n);
+      grid-area: 1 / 1;
+      width: var(--w);
+      aspect-ratio: 7 / 10;
+      object-fit: cover;
+      border-radius: 1.5em;
+      box-shadow: 0 .5em 1.75em rgba(60, 30, 15, .28);
+      backface-visibility: hidden;
+      transform:
+        rotatey(calc(var(--i) * var(--ba)))
+        translatez(calc(-1 * (.5 * var(--w) + .5em) / tan(.5 * var(--ba))));
+    }
+
+    .a3d:hover {
+      animation-play-state: paused;
+    }
+
+    @media (max-width: 700px) {
+      .scene {
+        perspective: 29em;
+      }
+
+      .card {
+        --w: min(13em, 58vw);
+        border-radius: 1em;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .a3d {
+        animation-duration: 256s;
+      }
+    }
+  </style>
+  <!-- Commandes locales: Accueil, plein ecran, fondu entre pages. -->
+  <link rel="stylesheet" href="site-local.css">
+  <script src="site-local.js" defer></script>
+
+    <link rel="stylesheet" href="https://filedn.eu/llN3kr5vmyEBPIWCwFj3O6h/Site_Web/basedusite.css">
+    <link rel="stylesheet" href="https://filedn.eu/llN3kr5vmyEBPIWCwFj3O6h/Site_Web/style.css">
+    <script src="https://filedn.eu/llN3kr5vmyEBPIWCwFj3O6h/Site_Web/script.js" defer></script>
+    <script src="https://filedn.eu/llN3kr5vmyEBPIWCwFj3O6h/Site_Web/menu.js" defer></script>
+</head>
+<body>
+<main class="scene" aria-label="Concave Gallery">
+    <div class="a3d">
+      <img class="card" src="images/lestoilesdepascal (1).jpg" style="--i: 0" alt="Toile de Pascal 1">
+      <img class="card" src="images/lestoilesdepascal (2).JPG" style="--i: 1" alt="Toile de Pascal 2">
+      <img class="card" src="images/lestoilesdepascal (3).JPG" style="--i: 2" alt="Toile de Pascal 3">
+      <img class="card" src="images/lestoilesdepascal (4).JPG" style="--i: 3" alt="Toile de Pascal 4">
+      <img class="card" src="images/lestoilesdepascal (5).jpg" style="--i: 4" alt="Toile de Pascal 5">
+      <img class="card" src="images/lestoilesdepascal (6).jpg" style="--i: 5" alt="Toile de Pascal 6">
+      <img class="card" src="images/lestoilesdepascal (7).JPG" style="--i: 6" alt="Toile de Pascal 7">
+      <img class="card" src="images/lestoilesdepascal (10).jpg" style="--i: 7" alt="Toile de Pascal 8">
+      <img class="card" src="images/lestoilesdepascal (11).jpg" style="--i: 8" alt="Toile de Pascal 9">
+      <img class="card" src="images/lestoilesdepascal (12).jpg" style="--i: 9" alt="Toile de Pascal 10">
+      <img class="card" src="images/lestoilesdepascal (13).jpg" style="--i: 10" alt="Toile de Pascal 11">
+      <img class="card" src="images/lestoilesdepascal (14).jpg" style="--i: 11" alt="Toile de Pascal 12">
+      <img class="card" src="images/lestoilesdepascal (15).jpg" style="--i: 12" alt="Toile de Pascal 13">
+      <img class="card" src="images/lestoilesdepascal (18).jpg" style="--i: 13" alt="Toile de Pascal 14">
+      <img class="card" src="images/lestoilesdepascal (19).jpg" style="--i: 14" alt="Toile de Pascal 15">
+      <img class="card" src="images/lestoilesdepascal (20).jpg" style="--i: 15" alt="Toile de Pascal 16">
+      <img class="card" src="images/lestoilesdepascal (27).JPG" style="--i: 16" alt="Toile de Pascal 17">
+      <img class="card" src="images/lestoilesdepascal (30).JPG" style="--i: 17" alt="Toile de Pascal 18">
+      <img class="card" src="images/lestoilesdepascal (33).JPG" style="--i: 18" alt="Toile de Pascal 19">
+      <img class="card" src="images/lestoilesdepascal (36).jpg" style="--i: 19" alt="Toile de Pascal 20">
+      <img class="card" src="images/lestoilesdepascal (37).jpg" style="--i: 20" alt="Toile de Pascal 21">
+      <img class="card" src="images/lestoilesdepascal (47).jpg" style="--i: 21" alt="Toile de Pascal 22">
+      <img class="card" src="images/lestoilesdepascal (48).jpg" style="--i: 22" alt="Toile de Pascal 23">
+      <img class="card" src="images/lestoilesdepascal (55).jpg" style="--i: 23" alt="Toile de Pascal 24">
+    </div>
+  </main>
+</body>
+</html>
+

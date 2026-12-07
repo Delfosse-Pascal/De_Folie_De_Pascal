@@ -1,0 +1,860 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Concave Gallery - Les toiles de Pascal</title>
+  <style>
+    :root {
+      --ink: #f5f1ea;
+      --muted: #c7bfb4;
+      --line: rgba(255, 255, 255, .18);
+      --panel: rgba(15, 18, 20, .72);
+      --panel-strong: rgba(10, 12, 14, .92);
+      --gold: #d7ad63;
+      --clay: #a86f48;
+      --olive: #78805b;
+      --blue: #496d89;
+      --shadow: 0 28px 80px rgba(0, 0, 0, .52);
+      color-scheme: dark;
+      font-family: "Segoe UI", Roboto, Arial, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      height: 100%;
+      margin: 0;
+    }
+
+    body {
+      min-height: 100%;
+      overflow-x: hidden;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 12% 10%, rgba(215, 173, 99, .18), transparent 26rem),
+        radial-gradient(circle at 86% 18%, rgba(73, 109, 137, .2), transparent 28rem),
+        linear-gradient(135deg, #111416 0%, #1c1714 45%, #101416 100%);
+    }
+
+    button,
+    input {
+      font: inherit;
+    }
+
+    button {
+      color: inherit;
+      border: 0;
+      cursor: pointer;
+    }
+
+    button:focus-visible,
+    input:focus-visible,
+    .thumb:focus-visible {
+      outline: 2px solid var(--gold);
+      outline-offset: 3px;
+    }
+
+    .app {
+      min-height: 100%;
+      display: grid;
+      grid-template-rows: auto minmax(32rem, 1fr) auto;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      width: min(1180px, calc(100% - 2rem));
+      margin: 0 auto;
+      padding: 1rem 0 .4rem;
+    }
+
+    .brand {
+      display: grid;
+      gap: .12rem;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(1.35rem, 2.8vw, 2.7rem);
+      line-height: 1;
+      letter-spacing: 0;
+      font-weight: 750;
+    }
+
+    .subtitle {
+      margin: 0;
+      color: var(--muted);
+      font-size: .93rem;
+    }
+
+    .status {
+      display: flex;
+      align-items: center;
+      gap: .7rem;
+      min-width: 7.8rem;
+      justify-content: flex-end;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .progress {
+      width: min(13rem, 22vw);
+      height: .26rem;
+      overflow: hidden;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, .12);
+    }
+
+    .progress span {
+      display: block;
+      width: 0;
+      height: 100%;
+      background: linear-gradient(90deg, var(--gold), var(--olive), var(--blue));
+      transition: width .35s ease;
+    }
+
+    main {
+      display: grid;
+      grid-template-rows: minmax(22rem, 1fr) auto;
+      gap: .9rem;
+      width: min(1260px, 100%);
+      margin: 0 auto;
+      padding: .6rem 1rem 1rem;
+    }
+
+    .stage-wrap {
+      position: relative;
+      min-height: 24rem;
+      display: grid;
+      place-items: center;
+      isolation: isolate;
+    }
+
+    .stage-wrap::before {
+      content: "";
+      position: absolute;
+      inset: 8% 2% 10%;
+      z-index: -2;
+      background:
+        linear-gradient(90deg, transparent 0%, rgba(255,255,255,.07) 50%, transparent 100%),
+        repeating-linear-gradient(90deg, rgba(255,255,255,.045) 0 1px, transparent 1px 7.6%);
+      transform: perspective(70rem) rotateX(68deg) translateY(17rem);
+      transform-origin: center bottom;
+      opacity: .55;
+    }
+
+    .stage-wrap::after {
+      content: "";
+      position: absolute;
+      inset: auto 10% 4% 10%;
+      height: 5rem;
+      z-index: -1;
+      border-radius: 50%;
+      background: rgba(0, 0, 0, .42);
+      filter: blur(26px);
+    }
+
+    .stage {
+      position: relative;
+      width: min(100%, 76rem);
+      height: clamp(23rem, 62vh, 43rem);
+      perspective: 88rem;
+      overflow: hidden;
+      touch-action: pan-y;
+    }
+
+    .art-card {
+      --x: 0px;
+      --y: 0px;
+      --z: 0px;
+      --ry: 0deg;
+      --scale: 1;
+      --opacity: 1;
+      --blur: 0px;
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: clamp(15rem, 34vw, 30rem);
+      aspect-ratio: 5 / 3;
+      translate: -50% -50%;
+      transform: translate3d(var(--x), var(--y), var(--z)) rotateY(var(--ry)) scale(var(--scale));
+      transform-style: preserve-3d;
+      opacity: var(--opacity);
+      filter: blur(var(--blur));
+      transition:
+        transform .62s cubic-bezier(.2,.72,.18,1),
+        opacity .34s ease,
+        filter .34s ease,
+        box-shadow .34s ease;
+      border: 1px solid rgba(255, 255, 255, .2);
+      border-radius: .45rem;
+      overflow: hidden;
+      background: #0b0c0d;
+      box-shadow: var(--shadow);
+      user-select: none;
+    }
+
+    .art-card::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background:
+        linear-gradient(90deg, rgba(255,255,255,.16), transparent 22% 78%, rgba(0,0,0,.36)),
+        linear-gradient(180deg, transparent 58%, rgba(0,0,0,.35));
+      opacity: .55;
+    }
+
+    .art-card.is-active {
+      border-color: rgba(215, 173, 99, .82);
+      box-shadow: 0 2.4rem 7rem rgba(0, 0, 0, .62), 0 0 0 1px rgba(215, 173, 99, .22);
+    }
+
+    .art-card img {
+      width: 100%;
+      height: 100%;
+      display: block;
+      object-fit: cover;
+    }
+
+    .art-card button {
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      width: 100%;
+      height: 100%;
+      padding: 0;
+      background: transparent;
+    }
+
+    .caption {
+      position: absolute;
+      left: .8rem;
+      right: .8rem;
+      bottom: .72rem;
+      z-index: 3;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: .75rem;
+      color: white;
+      text-shadow: 0 2px 12px rgba(0,0,0,.82);
+      pointer-events: none;
+    }
+
+    .caption strong {
+      font-size: clamp(.92rem, 1.5vw, 1.08rem);
+      letter-spacing: 0;
+    }
+
+    .caption span {
+      color: rgba(255,255,255,.78);
+      font-size: .82rem;
+      white-space: nowrap;
+    }
+
+    .nav-btn {
+      position: absolute;
+      top: 50%;
+      z-index: 20;
+      width: 3.1rem;
+      height: 3.1rem;
+      display: grid;
+      place-items: center;
+      border: 1px solid var(--line);
+      border-radius: 50%;
+      background: rgba(8, 10, 11, .72);
+      box-shadow: 0 1rem 3rem rgba(0,0,0,.36);
+      transform: translateY(-50%);
+      transition: background .2s ease, transform .2s ease;
+    }
+
+    .nav-btn:hover {
+      background: rgba(215, 173, 99, .22);
+      transform: translateY(-50%) scale(1.05);
+    }
+
+    .nav-btn.prev {
+      left: clamp(.5rem, 2vw, 2rem);
+    }
+
+    .nav-btn.next {
+      right: clamp(.5rem, 2vw, 2rem);
+    }
+
+    .nav-btn svg,
+    .icon-btn svg,
+    .close-btn svg {
+      width: 1.35rem;
+      height: 1.35rem;
+      stroke: currentColor;
+      stroke-width: 2.2;
+      fill: none;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .controls {
+      display: grid;
+      gap: .8rem;
+      width: min(1120px, 100%);
+      margin: 0 auto;
+    }
+
+    .toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: .55rem;
+      flex-wrap: wrap;
+      padding: .45rem;
+      border: 1px solid var(--line);
+      border-radius: .5rem;
+      background: var(--panel);
+      backdrop-filter: blur(14px);
+    }
+
+    .icon-btn,
+    .mode-btn {
+      min-width: 2.55rem;
+      height: 2.55rem;
+      display: inline-grid;
+      place-items: center;
+      border: 1px solid transparent;
+      border-radius: .4rem;
+      background: rgba(255,255,255,.06);
+      transition: background .2s ease, border-color .2s ease, color .2s ease;
+    }
+
+    .mode-btn {
+      min-width: auto;
+      padding: 0 .85rem;
+      color: var(--muted);
+    }
+
+    .icon-btn:hover,
+    .mode-btn:hover,
+    .mode-btn.is-active {
+      color: white;
+      border-color: rgba(215, 173, 99, .42);
+      background: rgba(215, 173, 99, .16);
+    }
+
+    .range {
+      display: flex;
+      align-items: center;
+      gap: .65rem;
+      min-width: min(19rem, 100%);
+      color: var(--muted);
+      font-size: .9rem;
+    }
+
+    .range input {
+      width: 11rem;
+      accent-color: var(--gold);
+    }
+
+    .thumbs {
+      display: grid;
+      grid-auto-flow: column;
+      grid-auto-columns: clamp(5rem, 9vw, 7.4rem);
+      gap: .55rem;
+      overflow-x: auto;
+      padding: .35rem .2rem .65rem;
+      scrollbar-color: var(--gold) transparent;
+      scroll-snap-type: x proximity;
+    }
+
+    .thumb {
+      position: relative;
+      aspect-ratio: 5 / 3;
+      overflow: hidden;
+      border: 1px solid rgba(255,255,255,.14);
+      border-radius: .35rem;
+      padding: 0;
+      background: #111;
+      opacity: .62;
+      scroll-snap-align: center;
+      transition: opacity .2s ease, border-color .2s ease, transform .2s ease;
+    }
+
+    .thumb:hover,
+    .thumb.is-active {
+      opacity: 1;
+      border-color: var(--gold);
+      transform: translateY(-2px);
+    }
+
+    .thumb img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      display: none;
+      grid-template-rows: auto 1fr auto;
+      gap: 1rem;
+      padding: 1rem;
+      background: rgba(5, 6, 7, .94);
+    }
+
+    .lightbox.is-open {
+      display: grid;
+    }
+
+    .lightbox-top,
+    .lightbox-bottom {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      width: min(1180px, 100%);
+      margin: 0 auto;
+      color: var(--muted);
+    }
+
+    .lightbox figure {
+      min-height: 0;
+      margin: 0 auto;
+      display: grid;
+      place-items: center;
+      width: min(1180px, 100%);
+    }
+
+    .lightbox img {
+      max-width: 100%;
+      max-height: calc(100vh - 9.5rem);
+      object-fit: contain;
+      border-radius: .3rem;
+      box-shadow: 0 2rem 7rem rgba(0,0,0,.72);
+    }
+
+    .lightbox h2 {
+      margin: 0;
+      color: white;
+      font-size: 1rem;
+      letter-spacing: 0;
+    }
+
+    .close-btn {
+      border: 1px solid var(--line);
+      border-radius: .4rem;
+      background: rgba(255,255,255,.08);
+      color: white;
+      min-width: 2.7rem;
+      height: 2.7rem;
+      display: grid;
+      place-items: center;
+    }
+
+    .strip-mode .stage {
+      height: clamp(24rem, 64vh, 44rem);
+    }
+
+    .strip-mode .art-card {
+      width: clamp(12rem, 22vw, 20rem);
+    }
+
+    @media (max-width: 760px) {
+      .app {
+        grid-template-rows: auto minmax(28rem, 1fr) auto;
+      }
+
+      header {
+        align-items: flex-start;
+        padding-top: .8rem;
+      }
+
+      .subtitle,
+      .progress {
+        display: none;
+      }
+
+      .status {
+        min-width: 4.5rem;
+        font-size: .9rem;
+      }
+
+      main {
+        grid-template-rows: minmax(24rem, 1fr) auto;
+        padding-inline: .65rem;
+      }
+
+      .stage {
+        height: 26rem;
+      }
+
+      .stage-wrap {
+        min-height: 25rem;
+      }
+
+      .art-card {
+        width: min(84vw, 22rem);
+      }
+
+      .nav-btn {
+        width: 2.7rem;
+        height: 2.7rem;
+      }
+
+      .toolbar {
+        justify-content: flex-start;
+        overflow-x: auto;
+        flex-wrap: nowrap;
+      }
+
+      .range {
+        min-width: 15.5rem;
+      }
+
+      .range input {
+        width: 8rem;
+      }
+
+      .caption {
+        left: .6rem;
+        right: .6rem;
+        bottom: .55rem;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *::before,
+      *::after {
+        animation-duration: .01ms !important;
+        scroll-behavior: auto !important;
+        transition-duration: .01ms !important;
+      }
+    }
+  </style>
+  <!-- Commandes locales: Accueil, plein ecran, fondu entre pages. -->
+  <link rel="stylesheet" href="site-local.css">
+  <script src="site-local.js" defer></script>
+
+    <link rel="stylesheet" href="https://filedn.eu/llN3kr5vmyEBPIWCwFj3O6h/Site_Web/basedusite.css">
+    <link rel="stylesheet" href="https://filedn.eu/llN3kr5vmyEBPIWCwFj3O6h/Site_Web/style.css">
+    <script src="https://filedn.eu/llN3kr5vmyEBPIWCwFj3O6h/Site_Web/script.js" defer></script>
+    <script src="https://filedn.eu/llN3kr5vmyEBPIWCwFj3O6h/Site_Web/menu.js" defer></script>
+</head>
+<body>
+<div class="app">
+    <header>
+      <div class="brand">
+        <h1>Concave Gallery</h1>
+        <p class="subtitle">Les toiles de Pascal, en galerie locale interactive</p>
+      </div>
+      <div class="status" aria-live="polite">
+        <span id="counter">1 / 24</span>
+        <div class="progress" aria-hidden="true"><span id="progress"></span></div>
+      </div>
+    </header>
+
+    <main>
+      <section class="stage-wrap" aria-label="Galerie principale">
+        <button class="nav-btn prev" id="prevBtn" type="button" aria-label="Image précédente">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg>
+        </button>
+        <div class="stage" id="stage" tabindex="-1"></div>
+        <button class="nav-btn next" id="nextBtn" type="button" aria-label="Image suivante">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>
+        </button>
+      </section>
+
+      <section class="controls" aria-label="Contrôles de la galerie">
+        <div class="toolbar">
+          <button class="icon-btn" id="playBtn" type="button" aria-label="Mettre en pause">
+            <svg id="playIcon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 5v14"></path><path d="M14 5v14"></path></svg>
+          </button>
+          <button class="mode-btn is-active" id="concaveBtn" type="button">Concave</button>
+          <button class="mode-btn" id="stripBtn" type="button">Ruban</button>
+          <label class="range">
+            <span>Vitesse</span>
+            <input id="speedRange" type="range" min="2500" max="8500" step="500" value="4500" aria-label="Vitesse de lecture automatique">
+          </label>
+          <button class="icon-btn" id="openBtn" type="button" aria-label="Ouvrir l'image active">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 3h6v6"></path><path d="M10 14 21 3"></path><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path></svg>
+          </button>
+        </div>
+        <div class="thumbs" id="thumbs" aria-label="Miniatures"></div>
+      </section>
+    </main>
+  </div>
+
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Image agrandie" aria-hidden="true">
+    <div class="lightbox-top">
+      <h2 id="lightboxTitle">Toile 1</h2>
+      <button class="close-btn" id="closeBtn" type="button" aria-label="Fermer">
+        <svg viewBox="0 0 24 24" aria-hidden="true" width="20" height="20"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg>
+      </button>
+    </div>
+    <figure>
+      <img id="lightboxImg" src="" alt="">
+    </figure>
+    <div class="lightbox-bottom">
+      <button class="icon-btn" id="lightboxPrev" type="button" aria-label="Image précédente">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg>
+      </button>
+      <span id="lightboxCount">1 / 24</span>
+      <button class="icon-btn" id="lightboxNext" type="button" aria-label="Image suivante">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>
+      </button>
+    </div>
+  </div>
+
+  <script>
+    const images = [
+      "lestoilesdepascal (1).jpg",
+      "lestoilesdepascal (2).JPG",
+      "lestoilesdepascal (3).JPG",
+      "lestoilesdepascal (4).JPG",
+      "lestoilesdepascal (5).jpg",
+      "lestoilesdepascal (6).jpg",
+      "lestoilesdepascal (7).JPG",
+      "lestoilesdepascal (10).jpg",
+      "lestoilesdepascal (11).jpg",
+      "lestoilesdepascal (12).jpg",
+      "lestoilesdepascal (13).jpg",
+      "lestoilesdepascal (14).jpg",
+      "lestoilesdepascal (15).jpg",
+      "lestoilesdepascal (18).jpg",
+      "lestoilesdepascal (19).jpg",
+      "lestoilesdepascal (20).jpg",
+      "lestoilesdepascal (27).JPG",
+      "lestoilesdepascal (30).JPG",
+      "lestoilesdepascal (33).JPG",
+      "lestoilesdepascal (36).jpg",
+      "lestoilesdepascal (37).jpg",
+      "lestoilesdepascal (47).jpg",
+      "lestoilesdepascal (48).jpg",
+      "lestoilesdepascal (55).jpg"
+    ].map((file, index) => ({
+      file,
+      src: `images/${file}`,
+      title: `Toile ${index + 1}`
+    }));
+
+    const stage = document.querySelector("#stage");
+    const thumbs = document.querySelector("#thumbs");
+    const counter = document.querySelector("#counter");
+    const progress = document.querySelector("#progress");
+    const playBtn = document.querySelector("#playBtn");
+    const playIcon = document.querySelector("#playIcon");
+    const speedRange = document.querySelector("#speedRange");
+    const concaveBtn = document.querySelector("#concaveBtn");
+    const stripBtn = document.querySelector("#stripBtn");
+    const lightbox = document.querySelector("#lightbox");
+    const lightboxImg = document.querySelector("#lightboxImg");
+    const lightboxTitle = document.querySelector("#lightboxTitle");
+    const lightboxCount = document.querySelector("#lightboxCount");
+
+    let activeIndex = 0;
+    let isPlaying = true;
+    let timer = null;
+    let dragStart = null;
+    let mode = "concave";
+
+    const cards = images.map((item, index) => {
+      const card = document.createElement("article");
+      card.className = "art-card";
+      card.innerHTML = `
+        <img src="${item.src}" alt="${item.title}" loading="${index === 0 ? "eager" : "lazy"}">
+        <button type="button" aria-label="Ouvrir ${item.title}"></button>
+        <div class="caption"><strong>${item.title}</strong><span>${index + 1} / ${images.length}</span></div>
+      `;
+      card.querySelector("button").addEventListener("click", () => {
+        if (index === activeIndex) {
+          openLightbox();
+        } else {
+          goTo(index);
+        }
+      });
+      stage.appendChild(card);
+      return card;
+    });
+
+    const thumbButtons = images.map((item, index) => {
+      const button = document.createElement("button");
+      button.className = "thumb";
+      button.type = "button";
+      button.setAttribute("aria-label", `Afficher ${item.title}`);
+      button.innerHTML = `<img src="${item.src}" alt="" loading="lazy">`;
+      button.addEventListener("click", () => goTo(index));
+      thumbs.appendChild(button);
+      return button;
+    });
+
+    function shortestOffset(index) {
+      const raw = index - activeIndex;
+      const half = images.length / 2;
+      if (raw > half) return raw - images.length;
+      if (raw < -half) return raw + images.length;
+      return raw;
+    }
+
+    function render() {
+      cards.forEach((card, index) => {
+        const offset = shortestOffset(index);
+        const abs = Math.abs(offset);
+        const hidden = abs > 6;
+        const direction = Math.sign(offset);
+        const curve = mode === "concave" ? 1 : .64;
+        const x = offset * (mode === "concave" ? 180 : 150);
+        const y = Math.min(abs * 5, 22);
+        const z = mode === "concave" ? -Math.pow(abs, 1.58) * 58 : -abs * 28;
+        const ry = direction * Math.min(68, 13 + abs * 12) * -curve;
+        const scale = Math.max(.54, 1 - abs * (mode === "concave" ? .095 : .065));
+        const opacity = hidden ? 0 : Math.max(.22, 1 - abs * .13);
+        const blur = abs > 4 ? 1.2 : 0;
+
+        card.style.setProperty("--x", `${x}px`);
+        card.style.setProperty("--y", `${y}px`);
+        card.style.setProperty("--z", `${z}px`);
+        card.style.setProperty("--ry", `${ry}deg`);
+        card.style.setProperty("--scale", scale);
+        card.style.setProperty("--opacity", opacity);
+        card.style.setProperty("--blur", `${blur}px`);
+        card.style.zIndex = String(100 - abs);
+        card.classList.toggle("is-active", index === activeIndex);
+        card.setAttribute("aria-hidden", hidden ? "true" : "false");
+      });
+
+      thumbButtons.forEach((button, index) => {
+        button.classList.toggle("is-active", index === activeIndex);
+        button.setAttribute("aria-current", index === activeIndex ? "true" : "false");
+      });
+
+      const activeThumb = thumbButtons[activeIndex];
+      // Centre la miniature active sans faire descendre toute la page.
+      thumbs.scrollTo({
+        left: activeThumb.offsetLeft - (thumbs.clientWidth - activeThumb.clientWidth) / 2,
+        behavior: "smooth"
+      });
+      counter.textContent = `${activeIndex + 1} / ${images.length}`;
+      progress.style.width = `${((activeIndex + 1) / images.length) * 100}%`;
+      updateLightbox();
+    }
+
+    function goTo(index) {
+      activeIndex = (index + images.length) % images.length;
+      render();
+      restartTimer();
+    }
+
+    function next() {
+      goTo(activeIndex + 1);
+    }
+
+    function prev() {
+      goTo(activeIndex - 1);
+    }
+
+    function setPlaying(value) {
+      isPlaying = value;
+      playBtn.setAttribute("aria-label", isPlaying ? "Mettre en pause" : "Lancer la lecture automatique");
+      playIcon.innerHTML = isPlaying
+        ? '<path d="M10 5v14"></path><path d="M14 5v14"></path>'
+        : '<path d="M8 5v14l11-7z"></path>';
+      restartTimer();
+    }
+
+    function restartTimer() {
+      clearInterval(timer);
+      if (isPlaying) {
+        timer = setInterval(next, Number(speedRange.value));
+      }
+    }
+
+    function setMode(nextMode) {
+      mode = nextMode;
+      document.body.classList.toggle("strip-mode", mode === "strip");
+      concaveBtn.classList.toggle("is-active", mode === "concave");
+      stripBtn.classList.toggle("is-active", mode === "strip");
+      render();
+    }
+
+    function openLightbox() {
+      lightbox.classList.add("is-open");
+      lightbox.removeAttribute("aria-hidden");
+      setPlaying(false);
+      updateLightbox();
+      document.querySelector("#closeBtn").focus({ preventScroll: true });
+    }
+
+    function closeLightbox() {
+      lightbox.classList.remove("is-open");
+      lightbox.setAttribute("aria-hidden", "true");
+      stage.focus({ preventScroll: true });
+    }
+
+    function updateLightbox() {
+      const item = images[activeIndex];
+      lightboxImg.src = item.src;
+      lightboxImg.alt = item.title;
+      lightboxTitle.textContent = item.title;
+      lightboxCount.textContent = `${activeIndex + 1} / ${images.length}`;
+    }
+
+    document.querySelector("#prevBtn").addEventListener("click", prev);
+    document.querySelector("#nextBtn").addEventListener("click", next);
+    document.querySelector("#lightboxPrev").addEventListener("click", prev);
+    document.querySelector("#lightboxNext").addEventListener("click", next);
+    document.querySelector("#openBtn").addEventListener("click", openLightbox);
+    document.querySelector("#closeBtn").addEventListener("click", closeLightbox);
+    playBtn.addEventListener("click", () => setPlaying(!isPlaying));
+    speedRange.addEventListener("input", restartTimer);
+    concaveBtn.addEventListener("click", () => setMode("concave"));
+    stripBtn.addEventListener("click", () => setMode("strip"));
+
+    lightbox.addEventListener("click", (event) => {
+      if (event.target === lightbox) closeLightbox();
+    });
+
+    stage.addEventListener("pointerdown", (event) => {
+      dragStart = event.clientX;
+      stage.setPointerCapture(event.pointerId);
+    });
+
+    stage.addEventListener("pointerup", (event) => {
+      if (dragStart === null) return;
+      const delta = event.clientX - dragStart;
+      dragStart = null;
+      if (Math.abs(delta) > 44) {
+        delta < 0 ? next() : prev();
+      }
+    });
+
+    stage.addEventListener("wheel", (event) => {
+      if (Math.abs(event.deltaX) + Math.abs(event.deltaY) < 10) return;
+      event.preventDefault();
+      event.deltaY > 0 || event.deltaX > 0 ? next() : prev();
+    }, { passive: false });
+
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "ArrowRight") next();
+      if (event.key === "ArrowLeft") prev();
+      if (event.key === " ") {
+        event.preventDefault();
+        setPlaying(!isPlaying);
+      }
+      if (event.key === "Enter" && !lightbox.classList.contains("is-open")) openLightbox();
+      if (event.key === "Escape" && lightbox.classList.contains("is-open")) closeLightbox();
+    });
+
+    render();
+    restartTimer();
+  </script>
+</body>
+</html>
+

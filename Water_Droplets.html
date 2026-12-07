@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Water Droplets</title>
+  <style>
+    /* Page locale autonome: plein ecran, sans scroll, sans texte ni controle visible. */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #dfe4e7;
+    }
+
+    body {
+      min-height: 100vh;
+    }
+
+    canvas {
+      display: block;
+      width: 100vw;
+      height: 100vh;
+    }
+  </style>
+  <!-- Commandes locales: Accueil, plein ecran, fondu entre pages. -->
+  <link rel="stylesheet" href="site-local.css">
+  <script src="site-local.js" defer></script>
+
+    <link rel="stylesheet" href="https://filedn.eu/llN3kr5vmyEBPIWCwFj3O6h/Site_Web/basedusite.css">
+    <link rel="stylesheet" href="https://filedn.eu/llN3kr5vmyEBPIWCwFj3O6h/Site_Web/style.css">
+    <script src="https://filedn.eu/llN3kr5vmyEBPIWCwFj3O6h/Site_Web/script.js" defer></script>
+    <script src="https://filedn.eu/llN3kr5vmyEBPIWCwFj3O6h/Site_Web/menu.js" defer></script>
+</head>
+<body>
+<canvas id="water" aria-hidden="true"></canvas>
+
+  <script>
+    // Animation locale inspiree de l'export Water Droplets, sans bibliotheque externe.
+    const canvas = document.getElementById("water");
+    const ctx = canvas.getContext("2d", { alpha: false });
+    const drops = [];
+    const pointer = { active: false, x: 0, y: 0 };
+    const maxDrops = 36;
+    let width = 0;
+    let height = 0;
+    let dpr = 1;
+    let last = 0;
+
+    function random(min, max) {
+      return min + Math.random() * (max - min);
+    }
+
+    function resize() {
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      width = Math.floor(window.innerWidth);
+      height = Math.floor(window.innerHeight);
+      canvas.width = Math.floor(width * dpr);
+      canvas.height = Math.floor(height * dpr);
+      canvas.style.width = `${width}px`;
+      canvas.style.height = `${height}px`;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    function addDrop(x = random(0, width), y = random(0, height), radius = random(32, 92)) {
+      if (drops.length >= maxDrops) {
+        drops.shift();
+      }
+
+      drops.push({
+        x,
+        y,
+        px: x,
+        py: y,
+        r: radius,
+        vx: random(-0.08, 0.08),
+        vy: random(-0.06, 0.06),
+        phase: random(0, Math.PI * 2),
+        wobble: random(0.65, 1.35)
+      });
+    }
+
+    function seedDrops() {
+      drops.length = 0;
+      const count = Math.max(18, Math.min(maxDrops, Math.round((width * height) / 52000)));
+      for (let i = 0; i < count; i += 1) {
+        addDrop();
+      }
+    }
+
+    function drawBackground(time) {
+      const gradient = ctx.createLinearGradient(0, 0, width, height);
+      gradient.addColorStop(0, "#eef0eb");
+      gradient.addColorStop(0.38, "#a9c7d6");
+      gradient.addColorStop(0.72, "#6ea2c4");
+      gradient.addColorStop(1, "#e6e0d5");
+      ctx.fillStyle = gradient;
+      ctx.fillRect(0, 0, width, height);
+
+      ctx.save();
+      ctx.globalAlpha = 0.34;
+      for (let i = 0; i < 6; i += 1) {
+        const x = width * (0.08 + i * 0.18);
+        const y = height * (0.32 + Math.sin(time * 0.00018 + i) * 0.28);
+        const r = Math.max(width, height) * 0.33;
+        const glow = ctx.createRadialGradient(x, y, 0, x, y, r);
+        glow.addColorStop(0, `hsla(${185 + i * 14}, 76%, 68%, 0.42)`);
+        glow.addColorStop(1, `hsla(${205 + i * 14}, 60%, 62%, 0)`);
+        ctx.fillStyle = glow;
+        ctx.fillRect(0, 0, width, height);
+      }
+      ctx.restore();
+    }
+
+    function updateDrops(delta, time) {
+      for (const drop of drops) {
+        drop.px = drop.x;
+        drop.py = drop.y;
+        drop.phase += delta * 0.001 * drop.wobble;
+
+        drop.vx += Math.sin(time * 0.0002 + drop.phase) * 0.00018 * delta;
+        drop.vy += Math.cos(time * 0.00017 + drop.phase) * 0.00014 * delta;
+
+        if (pointer.active) {
+          const dx = drop.x - pointer.x;
+          const dy = drop.y - pointer.y;
+          const dist = Math.max(1, Math.hypot(dx, dy));
+          const force = Math.max(0, 1 - dist / 230) * 0.018;
+          drop.vx += (dx / dist) * force * delta;
+          drop.vy += (dy / dist) * force * delta;
+        }
+
+        drop.vx *= 0.996;
+        drop.vy *= 0.996;
+        drop.x += drop.vx * delta;
+        drop.y += drop.vy * delta;
+
+        if (drop.x < -drop.r) drop.x = width + drop.r;
+        if (drop.x > width + drop.r) drop.x = -drop.r;
+        if (drop.y < -drop.r) drop.y = height + drop.r;
+        if (drop.y > height + drop.r) drop.y = -drop.r;
+      }
+    }
+
+    function drawDrop(drop, time) {
+      const speed = Math.hypot(drop.x - drop.px, drop.y - drop.py);
+      const stretch = Math.min(1.18, 1 + speed * 0.015);
+      const squash = 1 / stretch;
+      const wobble = Math.sin(drop.phase + time * 0.001) * drop.r * 0.05;
+      const r = drop.r + wobble;
+
+      ctx.save();
+      ctx.translate(drop.x, drop.y);
+      ctx.rotate(Math.atan2(drop.y - drop.py, drop.x - drop.px));
+      ctx.scale(stretch, squash);
+
+      const glass = ctx.createRadialGradient(-r * 0.3, -r * 0.38, r * 0.08, 0, 0, r);
+      glass.addColorStop(0, "rgba(255,255,255,0.82)");
+      glass.addColorStop(0.18, "rgba(255,255,255,0.34)");
+      glass.addColorStop(0.48, "rgba(104,165,204,0.22)");
+      glass.addColorStop(0.75, "rgba(255,255,255,0.18)");
+      glass.addColorStop(1, "rgba(26,62,86,0.18)");
+
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
+      ctx.fillStyle = glass;
+      ctx.fill();
+
+      ctx.lineWidth = Math.max(1, r * 0.035);
+      ctx.strokeStyle = "rgba(255,255,255,0.42)";
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(-r * 0.28, -r * 0.34, r * 0.19, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(255,255,255,0.42)";
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    function drawConnections() {
+      ctx.save();
+      ctx.globalCompositeOperation = "screen";
+
+      for (let i = 0; i < drops.length; i += 1) {
+        for (let j = i + 1; j < drops.length; j += 1) {
+          const a = drops[i];
+          const b = drops[j];
+          const dx = b.x - a.x;
+          const dy = b.y - a.y;
+          const dist = Math.hypot(dx, dy);
+          const reach = (a.r + b.r) * 0.9;
+
+          if (dist < reach) {
+            const alpha = (1 - dist / reach) * 0.2;
+            ctx.strokeStyle = `rgba(255,255,255,${alpha})`;
+            ctx.lineWidth = Math.min(a.r, b.r) * 0.28 * (1 - dist / reach);
+            ctx.beginPath();
+            ctx.moveTo(a.x, a.y);
+            ctx.lineTo(b.x, b.y);
+            ctx.stroke();
+          }
+        }
+      }
+
+      ctx.restore();
+    }
+
+    function render(time) {
+      requestAnimationFrame(render);
+      if (!last) last = time;
+      const delta = Math.min(42, time - last);
+      last = time;
+
+      drawBackground(time);
+      updateDrops(delta, time);
+      drawConnections();
+
+      ctx.save();
+      ctx.globalCompositeOperation = "lighter";
+      for (const drop of drops) {
+        drawDrop(drop, time);
+      }
+      ctx.restore();
+    }
+
+    window.addEventListener("resize", () => {
+      resize();
+      seedDrops();
+    });
+
+    window.addEventListener("pointermove", (event) => {
+      pointer.active = true;
+      pointer.x = event.clientX;
+      pointer.y = event.clientY;
+    });
+
+    window.addEventListener("pointerleave", () => {
+      pointer.active = false;
+    });
+
+    window.addEventListener("pointerdown", (event) => {
+      addDrop(event.clientX, event.clientY, random(38, 76));
+    });
+
+    resize();
+    seedDrops();
+    requestAnimationFrame(render);
+  </script>
+</body>
+</html>
+

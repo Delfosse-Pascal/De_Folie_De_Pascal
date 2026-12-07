@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="fr" data-ready="0" data-frame="0">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Stars Scroll Effect</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      width: 100%;
+      min-height: 600vh;
+      margin: 0;
+      overflow-x: hidden;
+      background: #0b0f14;
+    }
+
+    body {
+      user-select: none;
+      cursor: none;
+    }
+
+    #stars-canvas {
+      position: fixed;
+      inset: 0;
+      display: block;
+      width: 100vw;
+      height: 100vh;
+      background:
+        radial-gradient(1200px 800px at 80% 10%, rgba(124, 58, 237, 0.25), transparent 60%),
+        radial-gradient(1000px 700px at 10% 90%, rgba(6, 182, 212, 0.22), transparent 55%),
+        #0b0f14;
+    }
+  </style>
+  <!-- Commandes locales: Accueil, plein ecran, fondu entre pages. -->
+  <link rel="stylesheet" href="site-local.css">
+  <script src="site-local.js" defer></script>
+
+    <link rel="stylesheet" href="https://filedn.eu/llN3kr5vmyEBPIWCwFj3O6h/Site_Web/basedusite.css">
+    <link rel="stylesheet" href="https://filedn.eu/llN3kr5vmyEBPIWCwFj3O6h/Site_Web/style.css">
+    <script src="https://filedn.eu/llN3kr5vmyEBPIWCwFj3O6h/Site_Web/script.js" defer></script>
+    <script src="https://filedn.eu/llN3kr5vmyEBPIWCwFj3O6h/Site_Web/menu.js" defer></script>
+</head>
+<body>
+  <canvas id="stars-canvas" aria-hidden="true"></canvas>
+
+  <script>
+    (() => {
+      "use strict";
+
+      const canvas = document.getElementById("stars-canvas");
+      const ctx = canvas.getContext("2d", { alpha: false });
+      const root = document.documentElement;
+
+      let dpr = 1;
+      let width = 1;
+      let height = 1;
+      let frame = 0;
+      let lastScroll = window.scrollY || 0;
+      let velocity = 0;
+      let targetVelocity = 0;
+      let autoBoost = 0;
+
+      const stars = [];
+      const comets = [];
+
+      const rand = (min, max) => min + Math.random() * (max - min);
+      const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
+
+      function resize() {
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        width = Math.max(1, window.innerWidth);
+        height = Math.max(1, window.innerHeight);
+        canvas.width = Math.floor(width * dpr);
+        canvas.height = Math.floor(height * dpr);
+        canvas.style.width = `${width}px`;
+        canvas.style.height = `${height}px`;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        seed();
+      }
+
+      function seed() {
+        stars.length = 0;
+        comets.length = 0;
+
+        const count = Math.floor(clamp(width * height / 3600, 120, 420));
+        for (let i = 0; i < count; i += 1) {
+          const depth = Math.random() < 0.26 ? 0 : rand(0.16, 1);
+          stars.push({
+            x: Math.random() * width,
+            y: Math.random() * height,
+            size: depth === 0 ? rand(0.45, 1.15) : rand(0.7, 2.6),
+            depth,
+            alpha: rand(0.22, 0.95),
+            twinkle: rand(0.55, 2.8),
+            phase: rand(0, Math.PI * 2)
+          });
+        }
+
+        for (let i = 0; i < 30; i += 1) {
+          comets.push({
+            x: rand(-width, width * 2),
+            y: rand(-height, height * 2),
+            depth: rand(0.28, 1),
+            speed: rand(0.55, 2.6),
+            length: rand(36, 150),
+            alpha: rand(0.04, 0.2),
+            phase: rand(0, Math.PI * 2)
+          });
+        }
+      }
+
+      function drawBackground(time) {
+        const gradient = ctx.createRadialGradient(width * 0.55, height * 0.48, 0, width * 0.55, height * 0.48, Math.max(width, height));
+        gradient.addColorStop(0, "#101827");
+        gradient.addColorStop(0.46, "#0b0f14");
+        gradient.addColorStop(1, "#020309");
+        ctx.fillStyle = gradient;
+        ctx.fillRect(0, 0, width, height);
+
+        const glowA = ctx.createRadialGradient(width * 0.82, height * 0.12, 0, width * 0.82, height * 0.12, width * 0.62);
+        glowA.addColorStop(0, "rgba(124, 58, 237, 0.22)");
+        glowA.addColorStop(1, "rgba(124, 58, 237, 0)");
+        ctx.fillStyle = glowA;
+        ctx.fillRect(0, 0, width, height);
+
+        const glowB = ctx.createRadialGradient(width * 0.08, height * 0.92, 0, width * 0.08, height * 0.92, width * 0.56);
+        glowB.addColorStop(0, "rgba(6, 182, 212, 0.20)");
+        glowB.addColorStop(1, "rgba(6, 182, 212, 0)");
+        ctx.fillStyle = glowB;
+        ctx.fillRect(0, 0, width, height);
+      }
+
+      function updateMotion(time) {
+        const currentScroll = window.scrollY || 0;
+        targetVelocity = currentScroll - lastScroll;
+        lastScroll = currentScroll;
+        autoBoost = 1.8 + Math.sin(time * 0.55) * 0.7;
+        velocity += (targetVelocity - velocity) * 0.14;
+        velocity *= 0.94;
+      }
+
+      function drawStars(time) {
+        const warp = clamp(Math.abs(velocity) * 0.2 + autoBoost, 1, 7);
+        const scrollDirection = velocity >= 0 ? -1 : 1;
+        const centerX = width * 0.5;
+        const centerY = height * 0.5;
+
+        ctx.save();
+        ctx.globalCompositeOperation = "lighter";
+        for (const star of stars) {
+          if (star.depth > 0) {
+            star.y += scrollDirection * (0.16 + star.depth * 0.88) * warp;
+            star.x += Math.sin(time * 0.6 + star.phase) * 0.08 * star.depth;
+
+            if (star.y < -18) {
+              star.y = height + 18;
+              star.x = Math.random() * width;
+            } else if (star.y > height + 18) {
+              star.y = -18;
+              star.x = Math.random() * width;
+            }
+          }
+
+          const dx = star.x - centerX;
+          const dy = star.y - centerY;
+          const dist = Math.max(1, Math.hypot(dx, dy));
+          const stretch = star.depth === 0 ? 1 : clamp(1 + warp * star.depth * 0.75, 1, 8);
+          const twinkle = 0.45 + Math.sin(time * star.twinkle + star.phase) * 0.42;
+          const alpha = star.alpha * (0.55 + twinkle * 0.45);
+          const tailX = star.depth === 0 ? 0 : (dx / dist) * stretch * 2.8;
+          const tailY = star.depth === 0 ? 0 : (dy / dist) * stretch * 2.8;
+
+          const gradient = ctx.createLinearGradient(star.x - tailX, star.y - tailY, star.x + tailX, star.y + tailY);
+          gradient.addColorStop(0, "rgba(255,255,255,0)");
+          gradient.addColorStop(0.45, `rgba(255,255,255,${alpha})`);
+          gradient.addColorStop(1, "rgba(125,230,255,0)");
+          ctx.strokeStyle = gradient;
+          ctx.lineWidth = Math.max(0.5, star.size * (0.8 + star.depth));
+          ctx.beginPath();
+          ctx.moveTo(star.x - tailX, star.y - tailY);
+          ctx.lineTo(star.x + tailX, star.y + tailY);
+          ctx.stroke();
+
+          ctx.fillStyle = `rgba(255,255,255,${alpha})`;
+          ctx.beginPath();
+          ctx.arc(star.x, star.y, star.size * 0.6, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      function drawComets(time) {
+        const warp = clamp(Math.abs(velocity) * 0.12 + autoBoost, 1, 6);
+
+        ctx.save();
+        ctx.globalCompositeOperation = "lighter";
+        ctx.lineCap = "round";
+        for (const comet of comets) {
+          comet.x += (0.35 + comet.speed) * warp * comet.depth;
+          comet.y += (0.12 + comet.speed * 0.32) * warp * comet.depth;
+          if (comet.x > width + comet.length || comet.y > height + comet.length) {
+            comet.x = rand(-width * 0.55, width * 0.15);
+            comet.y = rand(-height * 0.35, height * 0.85);
+          }
+
+          const pulse = 0.5 + Math.sin(time * 1.7 + comet.phase) * 0.4;
+          const len = comet.length * (0.7 + warp * 0.12);
+          const gradient = ctx.createLinearGradient(comet.x, comet.y, comet.x - len, comet.y - len * 0.34);
+          gradient.addColorStop(0, `rgba(255,255,255,${comet.alpha + pulse * 0.08})`);
+          gradient.addColorStop(0.34, `rgba(6,182,212,${comet.alpha})`);
+          gradient.addColorStop(1, "rgba(124,58,237,0)");
+          ctx.strokeStyle = gradient;
+          ctx.lineWidth = 1.2 + comet.depth * 1.8;
+          ctx.beginPath();
+          ctx.moveTo(comet.x, comet.y);
+          ctx.lineTo(comet.x - len, comet.y - len * 0.34);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      function render(now) {
+        const time = now * 0.001;
+        frame += 1;
+        updateMotion(time);
+        drawBackground(time);
+        drawComets(time);
+        drawStars(time);
+
+        if (frame % 10 === 0) {
+          root.dataset.frame = String(frame);
+        }
+      }
+
+      function loop(now) {
+        render(now || performance.now());
+        requestAnimationFrame(loop);
+      }
+
+      window.addEventListener("resize", resize, { passive: true });
+      resize();
+      root.dataset.ready = "1";
+      requestAnimationFrame(loop);
+      setInterval(() => render(performance.now()), 33);
+    })();
+  </script>
+</body>
+</html>

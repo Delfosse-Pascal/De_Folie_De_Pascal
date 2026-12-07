@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Submerge</title>
+  <style>
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      overflow: hidden;
+      background: #02070b;
+    }
+
+    canvas {
+      display: block;
+      width: 100vw;
+      height: 100vh;
+      background: #02070b;
+    }
+  </style>
+  <!-- Commandes locales: Accueil, plein ecran, fondu entre pages. -->
+  <link rel="stylesheet" href="site-local.css">
+  <script src="site-local.js" defer></script>
+
+    <link rel="stylesheet" href="https://filedn.eu/llN3kr5vmyEBPIWCwFj3O6h/Site_Web/basedusite.css">
+    <link rel="stylesheet" href="https://filedn.eu/llN3kr5vmyEBPIWCwFj3O6h/Site_Web/style.css">
+    <script src="https://filedn.eu/llN3kr5vmyEBPIWCwFj3O6h/Site_Web/script.js" defer></script>
+    <script src="https://filedn.eu/llN3kr5vmyEBPIWCwFj3O6h/Site_Web/menu.js" defer></script>
+</head>
+<body>
+<canvas aria-hidden="true"></canvas>
+
+  <script>
+    const canvas = document.querySelector("canvas");
+    const ctx = canvas.getContext("2d");
+    const spheres = [];
+    const ripples = [];
+    const bubbles = [];
+    const pointer = { x: 0, y: 0, active: false };
+    let width = 0;
+    let height = 0;
+    let dpr = 1;
+
+    function random(min, max) {
+      return Math.random() * (max - min) + min;
+    }
+
+    function resize() {
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      width = window.innerWidth;
+      height = window.innerHeight;
+      canvas.width = Math.floor(width * dpr);
+      canvas.height = Math.floor(height * dpr);
+      canvas.style.width = width + "px";
+      canvas.style.height = height + "px";
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      spheres.length = 0;
+      const count = Math.max(8, Math.floor((width * height) / 85000));
+      for (let i = 0; i < count; i++) {
+        spheres.push({
+          x: random(width * 0.12, width * 0.88),
+          y: random(height * 0.2, height * 0.82),
+          r: random(18, Math.min(width, height) * 0.075),
+          vx: random(-0.08, 0.08),
+          vy: random(-0.05, 0.05),
+          phase: random(0, Math.PI * 2),
+          hue: random(188, 218)
+        });
+      }
+
+      bubbles.length = 0;
+      for (let i = 0; i < 70; i++) {
+        bubbles.push({
+          x: random(0, width),
+          y: random(0, height),
+          r: random(1, 4),
+          speed: random(0.12, 0.52),
+          drift: random(-0.18, 0.18),
+          alpha: random(0.12, 0.42)
+        });
+      }
+    }
+
+    function addRipple(x, y) {
+      ripples.push({ x, y, age: 0, life: 1500 });
+    }
+
+    function drawBackground(time) {
+      const gradient = ctx.createLinearGradient(0, 0, 0, height);
+      gradient.addColorStop(0, "#071724");
+      gradient.addColorStop(0.48, "#06111b");
+      gradient.addColorStop(1, "#010407");
+      ctx.fillStyle = gradient;
+      ctx.fillRect(0, 0, width, height);
+
+      ctx.save();
+      ctx.globalAlpha = 0.24;
+      ctx.fillStyle = "#74d4ff";
+      for (let i = 0; i < 13; i++) {
+        const x = ((i / 12) * width + Math.sin(time * 0.00025 + i) * 50) % width;
+        const beamWidth = width * 0.04 + i * 2;
+        const beam = ctx.createLinearGradient(x, 0, x + beamWidth, height);
+        beam.addColorStop(0, "rgba(130,210,255,.22)");
+        beam.addColorStop(0.38, "rgba(70,170,230,.06)");
+        beam.addColorStop(1, "rgba(70,170,230,0)");
+        ctx.fillStyle = beam;
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x + beamWidth, 0);
+        ctx.lineTo(x + beamWidth * 2.2, height);
+        ctx.lineTo(x - beamWidth * 1.4, height);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    function drawWater(time) {
+      const waterY = height * 0.48;
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(0, waterY);
+      for (let x = 0; x <= width + 16; x += 16) {
+        const y =
+          waterY +
+          Math.sin(x * 0.014 + time * 0.0011) * 10 +
+          Math.sin(x * 0.031 - time * 0.0016) * 4;
+        ctx.lineTo(x, y);
+      }
+      ctx.lineTo(width, height);
+      ctx.lineTo(0, height);
+      ctx.closePath();
+
+      const fill = ctx.createLinearGradient(0, waterY, 0, height);
+      fill.addColorStop(0, "rgba(47, 137, 170, .46)");
+      fill.addColorStop(0.32, "rgba(19, 73, 102, .58)");
+      fill.addColorStop(1, "rgba(2, 7, 12, .86)");
+      ctx.fillStyle = fill;
+      ctx.fill();
+
+      ctx.globalAlpha = 0.28;
+      ctx.strokeStyle = "#9fe8ff";
+      ctx.lineWidth = 1;
+      for (let line = 0; line < 9; line++) {
+        ctx.beginPath();
+        const base = waterY + line * height * 0.06;
+        for (let x = 0; x <= width + 12; x += 12) {
+          const y = base + Math.sin(x * 0.025 + time * 0.0015 + line) * 3;
+          x === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    function drawSphere(sphere, time) {
+      sphere.x += sphere.vx + Math.sin(time * 0.0005 + sphere.phase) * 0.018;
+      sphere.y += sphere.vy + Math.cos(time * 0.00042 + sphere.phase) * 0.015;
+
+      if (sphere.x < -sphere.r) sphere.x = width + sphere.r;
+      if (sphere.x > width + sphere.r) sphere.x = -sphere.r;
+      if (sphere.y < height * 0.08) sphere.vy = Math.abs(sphere.vy);
+      if (sphere.y > height * 0.88) sphere.vy = -Math.abs(sphere.vy);
+
+      const lift = Math.sin(time * 0.001 + sphere.phase) * sphere.r * 0.16;
+      const x = sphere.x;
+      const y = sphere.y + lift;
+      const r = sphere.r;
+
+      const glow = ctx.createRadialGradient(x - r * 0.3, y - r * 0.35, 1, x, y, r * 1.35);
+      glow.addColorStop(0, `hsla(${sphere.hue}, 95%, 88%, .95)`);
+      glow.addColorStop(0.34, `hsla(${sphere.hue}, 86%, 57%, .54)`);
+      glow.addColorStop(0.72, `hsla(${sphere.hue + 14}, 80%, 23%, .32)`);
+      glow.addColorStop(1, "rgba(0,0,0,0)");
+
+      ctx.save();
+      ctx.globalCompositeOperation = "screen";
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(x, y, r * 1.36, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      const body = ctx.createRadialGradient(x - r * 0.32, y - r * 0.38, r * 0.1, x, y, r);
+      body.addColorStop(0, "rgba(255,255,255,.9)");
+      body.addColorStop(0.2, `hsla(${sphere.hue}, 86%, 72%, .92)`);
+      body.addColorStop(0.62, `hsla(${sphere.hue + 8}, 72%, 38%, .76)`);
+      body.addColorStop(1, "rgba(3,17,28,.86)");
+
+      ctx.save();
+      ctx.fillStyle = body;
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = 0.34;
+      ctx.strokeStyle = "#d6fbff";
+      ctx.lineWidth = Math.max(1, r * 0.035);
+      ctx.beginPath();
+      ctx.arc(x - r * 0.12, y - r * 0.12, r * 0.72, -2.4, -0.42);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawRipples(delta) {
+      for (let i = ripples.length - 1; i >= 0; i--) {
+        const ripple = ripples[i];
+        ripple.age += delta;
+        const t = ripple.age / ripple.life;
+        if (t >= 1) {
+          ripples.splice(i, 1);
+          continue;
+        }
+
+        ctx.save();
+        ctx.globalAlpha = (1 - t) * 0.55;
+        ctx.strokeStyle = "#adf4ff";
+        ctx.lineWidth = 2;
+        for (let ring = 0; ring < 3; ring++) {
+          ctx.beginPath();
+          ctx.arc(ripple.x, ripple.y, t * Math.max(width, height) * 0.34 + ring * 28, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+    }
+
+    function drawBubbles(time) {
+      ctx.save();
+      ctx.fillStyle = "#d6fbff";
+      for (const bubble of bubbles) {
+        bubble.y -= bubble.speed;
+        bubble.x += bubble.drift + Math.sin(time * 0.001 + bubble.y * 0.03) * 0.08;
+        if (bubble.y < -12) {
+          bubble.y = height + 12;
+          bubble.x = random(0, width);
+        }
+        ctx.globalAlpha = bubble.alpha;
+        ctx.beginPath();
+        ctx.arc(bubble.x, bubble.y, bubble.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    let last = performance.now();
+    function render(now) {
+      const delta = Math.min(40, now - last);
+      last = now;
+
+      drawBackground(now);
+      spheres.sort((a, b) => a.r - b.r).forEach((sphere) => drawSphere(sphere, now));
+      drawWater(now);
+      drawBubbles(now);
+      drawRipples(delta);
+
+      if (pointer.active && Math.random() < 0.04) addRipple(pointer.x, pointer.y);
+
+      requestAnimationFrame(render);
+    }
+
+    window.addEventListener("resize", resize);
+    window.addEventListener("pointermove", (event) => {
+      pointer.x = event.clientX;
+      pointer.y = event.clientY;
+      pointer.active = true;
+    }, { passive: true });
+    window.addEventListener("pointerleave", () => {
+      pointer.active = false;
+    });
+    window.addEventListener("click", (event) => {
+      addRipple(event.clientX, event.clientY);
+    });
+
+    resize();
+    addRipple(window.innerWidth / 2, window.innerHeight * 0.52);
+    requestAnimationFrame(render);
+  </script>
+</body>
+</html>
+

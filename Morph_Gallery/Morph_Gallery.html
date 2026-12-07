@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Morph Gallery</title>
+  <style>
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+    }
+
+    body {
+      overflow: hidden;
+      background: #050505;
+      font-family: Arial, Helvetica, sans-serif;
+    }
+
+    .root {
+      width: 100%;
+      height: 100vh;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    .stage {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      background: #050505;
+      isolation: isolate;
+    }
+
+    .stage::after {
+      content: "";
+      position: absolute;
+      inset: auto 0 0;
+      z-index: 4;
+      height: 220px;
+      background: linear-gradient(to bottom, transparent, rgb(0 0 0 / 72%));
+      pointer-events: none;
+    }
+
+    .canvas {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .navPrev,
+    .navNext {
+      position: absolute;
+      top: 50%;
+      z-index: 10;
+      width: 44px;
+      height: 44px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transform: translateY(-50%);
+      border: 1px solid rgb(255 255 255 / 18%);
+      border-radius: 50%;
+      color: #fff;
+      background: rgb(255 255 255 / 12%);
+      backdrop-filter: contrast(2) brightness(0.7) blur(10px);
+      cursor: pointer;
+      transition: background 0.2s ease, opacity 0.2s ease;
+    }
+
+    .navPrev:hover,
+    .navNext:hover {
+      background: rgb(255 255 255 / 22%);
+    }
+
+    .navPrev {
+      left: 2rem;
+    }
+
+    .navNext {
+      right: 2rem;
+    }
+
+    .thumbs {
+      position: absolute;
+      right: 0;
+      bottom: 2rem;
+      left: 0;
+      z-index: 10;
+      width: max-content;
+      max-width: calc(100% - 2rem);
+      display: flex;
+      gap: 8px;
+      margin: 0 auto;
+      padding: 0 0 10px;
+      overflow-x: auto;
+      list-style: none;
+      scroll-behavior: smooth;
+    }
+
+    .thumbs::-webkit-scrollbar {
+      height: 6px;
+    }
+
+    .thumbs::-webkit-scrollbar-track {
+      border-radius: 4px;
+      background: rgb(255 255 255 / 10%);
+    }
+
+    .thumbs::-webkit-scrollbar-thumb {
+      border-radius: 4px;
+      background: rgb(255 255 255 / 30%);
+    }
+
+    .thumbItem {
+      flex-shrink: 0;
+      list-style: none;
+    }
+
+    .thumbButton {
+      display: block;
+      padding: 0;
+      overflow: hidden;
+      border: 2px solid transparent;
+      border-radius: 4px;
+      opacity: 0.55;
+      background: none;
+      cursor: pointer;
+      transition: border-color 0.2s ease, opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    .thumbButton[aria-current="true"] {
+      border-color: #fff;
+      opacity: 1;
+    }
+
+    .thumbButton:hover {
+      opacity: 0.85;
+      transform: translateY(-1px);
+    }
+
+    .thumbButton img {
+      display: block;
+      width: 80px;
+      height: 50px;
+      object-fit: cover;
+    }
+
+    .srOnly {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border-width: 0;
+    }
+
+    @media (max-width: 600px) {
+      .thumbs {
+        display: none;
+      }
+
+      .navPrev {
+        left: 1rem;
+      }
+
+      .navNext {
+        right: 1rem;
+      }
+    }
+  </style>
+  <!-- Commandes locales: Accueil, plein ecran, fondu entre pages. -->
+  <link rel="stylesheet" href="../site-local.css">
+  <script src="../site-local.js" defer></script>
+
+    <link rel="stylesheet" href="https://filedn.eu/llN3kr5vmyEBPIWCwFj3O6h/Site_Web/basedusite.css">
+    <link rel="stylesheet" href="https://filedn.eu/llN3kr5vmyEBPIWCwFj3O6h/Site_Web/style.css">
+    <script src="https://filedn.eu/llN3kr5vmyEBPIWCwFj3O6h/Site_Web/script.js" defer></script>
+    <script src="https://filedn.eu/llN3kr5vmyEBPIWCwFj3O6h/Site_Web/menu.js" defer></script>
+</head>
+<body>
+<main class="root">
+    <section class="stage" aria-label="Morph Gallery">
+      <canvas class="canvas" id="gallery-canvas" aria-hidden="true"></canvas>
+
+      <button class="navPrev" type="button" aria-label="Previous">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polyline points="15 18 9 12 15 6"></polyline>
+        </svg>
+      </button>
+
+      <button class="navNext" type="button" aria-label="Next">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polyline points="9 18 15 12 9 6"></polyline>
+        </svg>
+      </button>
+
+      <ul class="thumbs" aria-label="Gallery thumbnails"></ul>
+      <p class="srOnly" aria-live="polite" id="gallery-status"></p>
+    </section>
+  </main>
+
+  <script>
+    const items = [
+      {
+        image: "images2/photo-1500534314209-a25ddb2bd429",
+        alt: "Sun rays through a forest"
+      },
+      {
+        image: "images2/photo-1519681393784-d120267933ba",
+        alt: "Snow-capped mountain peak at night"
+      },
+      {
+        image: "images2/photo-1506905925346-21bda4d32df4",
+        alt: "Mountain reflected in a still lake"
+      },
+      {
+        image: "images2/photo-1501854140801-50d01698950b",
+        alt: "Aerial view of green hills"
+      },
+      {
+        image: "images2/photo-1465146344425-f00d5f5c8f07",
+        alt: "Orange wildflower field"
+      },
+      {
+        image: "images2/photo-1547234935-80c7145ec969",
+        alt: "Tropical beach with clear water"
+      }
+    ];
+
+    const canvas = document.getElementById("gallery-canvas");
+    const ctx = canvas.getContext("2d");
+    const prevButton = document.querySelector(".navPrev");
+    const nextButton = document.querySelector(".navNext");
+    const thumbs = document.querySelector(".thumbs");
+    const status = document.getElementById("gallery-status");
+    const images = [];
+    let active = 3;
+    let from = active;
+    let to = active;
+    let progress = 1;
+    let startedAt = 0;
+    let rafId = 0;
+
+    function loadImages() {
+      return Promise.all(items.map((item, index) => new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => {
+          images[index] = img;
+          resolve();
+        };
+        img.onerror = () => {
+          resolve();
+        };
+        img.src = item.image;
+      })));
+    }
+
+    function resize() {
+      const ratio = Math.min(window.devicePixelRatio || 1, 2);
+      const width = Math.max(1, Math.round(canvas.clientWidth * ratio));
+      const height = Math.max(1, Math.round(canvas.clientHeight * ratio));
+      if (canvas.width !== width || canvas.height !== height) {
+        canvas.width = width;
+        canvas.height = height;
+      }
+      draw();
+    }
+
+    function drawCover(img, alpha, shift, bend) {
+      if (!img || !img.complete) return;
+
+      const cw = canvas.width;
+      const ch = canvas.height;
+      const iw = img.naturalWidth || img.width;
+      const ih = img.naturalHeight || img.height;
+      const scale = Math.max(cw / iw, ch / ih);
+      const dw = iw * scale;
+      const dh = ih * scale;
+      const dx = (cw - dw) * 0.5 + shift;
+      const dy = (ch - dh) * 0.5;
+      const slices = 42;
+      const sliceW = dw / slices;
+
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      for (let i = 0; i < slices; i += 1) {
+        const sx = (iw / slices) * i;
+        const wobble = Math.sin((i / slices) * Math.PI * 2 + bend) * 18 * (1 - Math.abs(alpha - 0.5));
+        ctx.drawImage(
+          img,
+          sx,
+          0,
+          iw / slices + 1,
+          ih,
+          dx + sliceW * i + wobble,
+          dy,
+          sliceW + 2,
+          dh
+        );
+      }
+      ctx.restore();
+    }
+
+    function draw() {
+      const cw = canvas.width;
+      const ch = canvas.height;
+      ctx.clearRect(0, 0, cw, ch);
+      ctx.fillStyle = "#050505";
+      ctx.fillRect(0, 0, cw, ch);
+
+      const eased = progress < 1 ? 1 - Math.pow(1 - progress, 3) : 1;
+      drawCover(images[from], 1 - eased, -90 * eased, progress * 5.5);
+      drawCover(images[to], eased, 90 * (1 - eased), progress * -5.5);
+
+      const vignette = ctx.createRadialGradient(cw * 0.5, ch * 0.45, cw * 0.1, cw * 0.5, ch * 0.5, Math.max(cw, ch) * 0.75);
+      vignette.addColorStop(0, "rgba(0,0,0,0)");
+      vignette.addColorStop(1, "rgba(0,0,0,0.45)");
+      ctx.fillStyle = vignette;
+      ctx.fillRect(0, 0, cw, ch);
+    }
+
+    function animate(time) {
+      if (!startedAt) startedAt = time;
+      progress = Math.min(1, (time - startedAt) / 720);
+      draw();
+      if (progress < 1) {
+        rafId = requestAnimationFrame(animate);
+      } else {
+        from = to;
+        rafId = 0;
+      }
+    }
+
+    function goTo(index) {
+      const nextIndex = (index + items.length) % items.length;
+      if (nextIndex === to && progress < 1) return;
+      if (nextIndex === active && progress === 1) return;
+
+      cancelAnimationFrame(rafId);
+      from = active;
+      to = nextIndex;
+      active = nextIndex;
+      progress = 0;
+      startedAt = 0;
+      updateUi();
+      rafId = requestAnimationFrame(animate);
+    }
+
+    function updateUi() {
+      [...thumbs.querySelectorAll(".thumbButton")].forEach((button, index) => {
+        button.setAttribute("aria-current", index === active ? "true" : "false");
+      });
+      status.textContent = `Item ${active + 1} of ${items.length}.`;
+    }
+
+    function buildThumbs() {
+      items.forEach((item, index) => {
+        const li = document.createElement("li");
+        li.className = "thumbItem";
+        const button = document.createElement("button");
+        button.className = "thumbButton";
+        button.type = "button";
+        button.setAttribute("aria-label", item.alt);
+        const img = document.createElement("img");
+        img.src = item.image;
+        img.alt = item.alt;
+        button.appendChild(img);
+        button.addEventListener("click", () => goTo(index));
+        li.appendChild(button);
+        thumbs.appendChild(li);
+      });
+    }
+
+    prevButton.addEventListener("click", () => goTo(active - 1));
+    nextButton.addEventListener("click", () => goTo(active + 1));
+    window.addEventListener("resize", resize);
+    window.addEventListener("keydown", (event) => {
+      if (event.key === "ArrowLeft") goTo(active - 1);
+      if (event.key === "ArrowRight") goTo(active + 1);
+    });
+
+    buildThumbs();
+    updateUi();
+    loadImages().then(() => {
+      resize();
+      draw();
+    });
+  </script>
+</body>
+</html>
+

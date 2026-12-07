@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Concave Gallery</title>
+  <style>
+    :root {
+      --bg: #07131f;
+      --glow: rgba(118, 190, 255, 0.26);
+      --manual: 0px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 18% 16%, rgba(255, 212, 126, 0.18), transparent 26rem),
+        radial-gradient(circle at 84% 80%, rgba(80, 196, 255, 0.18), transparent 30rem),
+        linear-gradient(135deg, #05101a 0%, #10243a 48%, #05080d 100%);
+      font-family: Arial, Helvetica, sans-serif;
+    }
+
+    .stage {
+      position: fixed;
+      inset: 0;
+      overflow: hidden;
+      isolation: isolate;
+      cursor: grab;
+    }
+
+    .stage:active {
+      cursor: grabbing;
+    }
+
+    .stage::before {
+      content: "";
+      position: absolute;
+      inset: -15%;
+      background:
+        linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.08), transparent),
+        repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.035) 0 1px, transparent 1px 58px);
+      transform: rotate(-8deg);
+      opacity: 0.4;
+      pointer-events: none;
+      z-index: -2;
+    }
+
+    .stage::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(ellipse at center, transparent 0%, transparent 48%, rgba(0, 0, 0, 0.56) 100%),
+        linear-gradient(180deg, rgba(255, 255, 255, 0.08), transparent 24%, transparent 78%, rgba(0, 0, 0, 0.42));
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .band {
+      --speed: 34s;
+      --tilt: -7deg;
+      --depth: 0px;
+      position: absolute;
+      left: -18vw;
+      width: 136vw;
+      height: clamp(82px, 12vh, 132px);
+      overflow: hidden;
+      border-radius: 50% / 42%;
+      transform:
+        translateY(var(--depth))
+        rotate(var(--tilt))
+        scaleX(1.08);
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.13), rgba(255, 255, 255, 0.04));
+      border: 1px solid rgba(255, 255, 255, 0.13);
+      box-shadow:
+        inset 0 0 32px rgba(255, 255, 255, 0.08),
+        0 18px 50px rgba(0, 0, 0, 0.42),
+        0 0 44px var(--glow);
+    }
+
+    .band:nth-child(1) { top: 4vh; --speed: 42s; --tilt: -5deg; --depth: -6px; opacity: 0.66; }
+    .band:nth-child(2) { top: 17vh; --speed: 35s; --tilt: 4deg; --depth: 2px; opacity: 0.82; }
+    .band:nth-child(3) { top: 30vh; --speed: 50s; --tilt: -8deg; --depth: 7px; opacity: 0.9; }
+    .band:nth-child(4) { top: 43vh; --speed: 31s; --tilt: 6deg; --depth: 0px; opacity: 1; }
+    .band:nth-child(5) { top: 56vh; --speed: 46s; --tilt: -6deg; --depth: 9px; opacity: 0.95; }
+    .band:nth-child(6) { top: 69vh; --speed: 38s; --tilt: 5deg; --depth: 3px; opacity: 0.86; }
+    .band:nth-child(7) { top: 82vh; --speed: 58s; --tilt: -4deg; --depth: -3px; opacity: 0.7; }
+    .band:nth-child(8) { top: 95vh; --speed: 44s; --tilt: 7deg; --depth: -10px; opacity: 0.52; }
+
+    .track {
+      position: absolute;
+      top: 50%;
+      left: var(--manual);
+      display: flex;
+      align-items: center;
+      gap: clamp(10px, 1.5vw, 24px);
+      width: max-content;
+      padding-inline: clamp(12px, 2vw, 32px);
+      transform: translate3d(0, -50%, 0);
+      animation: drift var(--speed) linear infinite;
+      will-change: transform;
+    }
+
+    .band:nth-child(even) .track {
+      animation-direction: reverse;
+    }
+
+    .tile {
+      width: clamp(58px, 7.1vw, 108px);
+      height: clamp(58px, 7.1vw, 108px);
+      flex: 0 0 auto;
+      object-fit: cover;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.9);
+      border: 2px solid rgba(255, 255, 255, 0.9);
+      box-shadow:
+        0 8px 22px rgba(0, 0, 0, 0.44),
+        0 0 18px rgba(104, 205, 255, 0.32);
+      transform: translateZ(0);
+    }
+
+    .band:nth-child(3n) .tile {
+      border-radius: 50%;
+    }
+
+    .band:nth-child(4n) .tile {
+      transform: rotate(45deg);
+    }
+
+    .band:nth-child(4n) .tile:nth-child(even) {
+      transform: rotate(45deg) scale(0.86);
+    }
+
+    @keyframes drift {
+      from {
+        transform: translate3d(0, -50%, 0);
+      }
+      to {
+        transform: translate3d(-50%, -50%, 0);
+      }
+    }
+
+    @media (max-width: 720px) {
+      .band {
+        left: -38vw;
+        width: 176vw;
+        height: 92px;
+      }
+
+      .tile {
+        width: 64px;
+        height: 64px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .track {
+        animation-duration: 120s;
+      }
+    }
+  </style>
+  <!-- Commandes locales: Accueil, plein ecran, fondu entre pages. -->
+  <link rel="stylesheet" href="../site-local.css">
+  <script src="../site-local.js" defer></script>
+
+    <link rel="stylesheet" href="https://filedn.eu/llN3kr5vmyEBPIWCwFj3O6h/Site_Web/basedusite.css">
+    <link rel="stylesheet" href="https://filedn.eu/llN3kr5vmyEBPIWCwFj3O6h/Site_Web/style.css">
+    <script src="https://filedn.eu/llN3kr5vmyEBPIWCwFj3O6h/Site_Web/script.js" defer></script>
+    <script src="https://filedn.eu/llN3kr5vmyEBPIWCwFj3O6h/Site_Web/menu.js" defer></script>
+</head>
+<body>
+<main class="stage" id="stage" aria-label="Galerie locale animee"></main>
+
+  <script>
+    const stage = document.getElementById("stage");
+    const imagePaths = Array.from({ length: 26 }, (_, index) => {
+      return `images2/${String(index + 1).padStart(2, "0")}.gif`;
+    });
+
+    const bandCount = 8;
+    const tilesPerBand = 20;
+    let manualOffset = 0;
+    let dragging = false;
+    let lastX = 0;
+
+    function buildBand(bandIndex) {
+      const band = document.createElement("section");
+      band.className = "band";
+
+      const track = document.createElement("div");
+      track.className = "track";
+
+      const selected = Array.from({ length: tilesPerBand }, (_, tileIndex) => {
+        return imagePaths[(tileIndex * 3 + bandIndex * 5) % imagePaths.length];
+      });
+
+      [...selected, ...selected].forEach((src, tileIndex) => {
+        const img = document.createElement("img");
+        img.className = "tile";
+        img.src = src;
+        img.alt = "";
+        img.decoding = "async";
+        img.loading = "eager";
+        img.style.marginTop = `${Math.sin((tileIndex + bandIndex) * 0.74) * 14}px`;
+        track.appendChild(img);
+      });
+
+      band.appendChild(track);
+      stage.appendChild(band);
+    }
+
+    function setManualOffset(value) {
+      manualOffset = value;
+      document.documentElement.style.setProperty("--manual", `${manualOffset}px`);
+    }
+
+    for (let index = 0; index < bandCount; index += 1) {
+      buildBand(index);
+    }
+
+    window.addEventListener("wheel", (event) => {
+      setManualOffset(manualOffset - event.deltaY * 0.22);
+    }, { passive: true });
+
+    stage.addEventListener("pointerdown", (event) => {
+      dragging = true;
+      lastX = event.clientX;
+      stage.setPointerCapture(event.pointerId);
+    });
+
+    stage.addEventListener("pointermove", (event) => {
+      if (!dragging) return;
+      setManualOffset(manualOffset + event.clientX - lastX);
+      lastX = event.clientX;
+    });
+
+    stage.addEventListener("pointerup", (event) => {
+      dragging = false;
+      stage.releasePointerCapture(event.pointerId);
+    });
+
+    stage.addEventListener("pointercancel", () => {
+      dragging = false;
+    });
+
+    window.addEventListener("keydown", (event) => {
+      if (event.key === "ArrowLeft") setManualOffset(manualOffset - 60);
+      if (event.key === "ArrowRight") setManualOffset(manualOffset + 60);
+    });
+  </script>
+</body>
+</html>
+

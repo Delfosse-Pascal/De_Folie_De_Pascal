@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Letterfield</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #050507;
+      --panel: rgba(12, 12, 16, 0.72);
+      --panel-border: rgba(255, 255, 255, 0.14);
+      --text: #f7f7f7;
+      --muted: #a7a7ad;
+      --accent: #8fd3ff;
+      --w-width: 120px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      margin: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 20% 15%, rgba(80, 120, 255, 0.18), transparent 28%),
+        radial-gradient(circle at 88% 82%, rgba(255, 88, 164, 0.15), transparent 30%),
+        var(--bg);
+      color: var(--text);
+      font-family: Arial, Helvetica, sans-serif;
+    }
+
+    #letterfield {
+      position: fixed;
+      left: 50vw;
+      top: 50vh;
+      display: flex;
+      flex-wrap: wrap;
+      line-height: 1;
+      transform: translate(-50%, -50%);
+      user-select: none;
+      will-change: contents;
+    }
+
+    #letterfield div {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: var(--w-width);
+      height: var(--w-width);
+      text-rendering: geometricPrecision;
+    }
+
+    #letterfield div::selection {
+      background-color: currentColor;
+    }
+
+  </style>
+  <!-- Commandes locales: Accueil, plein ecran, fondu entre pages. -->
+  <link rel="stylesheet" href="site-local.css">
+  <script src="site-local.js" defer></script>
+
+    <link rel="stylesheet" href="https://filedn.eu/llN3kr5vmyEBPIWCwFj3O6h/Site_Web/basedusite.css">
+    <link rel="stylesheet" href="https://filedn.eu/llN3kr5vmyEBPIWCwFj3O6h/Site_Web/style.css">
+    <script src="https://filedn.eu/llN3kr5vmyEBPIWCwFj3O6h/Site_Web/script.js" defer></script>
+    <script src="https://filedn.eu/llN3kr5vmyEBPIWCwFj3O6h/Site_Web/menu.js" defer></script>
+</head>
+<body>
+<div id="letterfield"></div>
+
+  <script>
+    const SETTINGS = {
+      fontSize: 150,
+      char: "a",
+      pattern: "Cycle",
+      paletteScale: 0.5,
+      paletteOffset: 1.2,
+      timeScale: 1,
+      palette: {
+        a: { r: 0.5, g: 0.5, b: 0.5 },
+        b: { r: 0.5, g: 0.5, b: 0.5 },
+        c: { r: 1.0, g: 1.0, b: 1.0 },
+        d: { r: 0.3, g: 0.1, b: 0.67 }
+      },
+      LUT_STEPS: 64
+    };
+
+    class Vec2 {
+      constructor(x = 0, y = x) {
+        this.x = x;
+        this.y = y;
+      }
+
+      reset(x = 0, y = x) {
+        this.x = x;
+        this.y = y;
+        return this;
+      }
+
+      resetToVector(v) {
+        this.x = v.x;
+        this.y = v.y;
+        return this;
+      }
+
+      scaleNew(s) {
+        return new Vec2(this.x * s, this.y * s);
+      }
+
+      ceil() {
+        this.x = Math.ceil(this.x);
+        this.y = Math.ceil(this.y);
+        return this;
+      }
+    }
+
+    const letterfield = document.getElementById("letterfield");
+    let gridItems = [];
+    let mouse = new Vec2(window.innerWidth / 2, window.innerHeight / 2);
+    let WWidth = 0;
+    let dims = new Vec2(0);
+    let hdims = new Vec2(0);
+    let gridDim = new Vec2(0);
+    let colorLUT = [];
+    let weightLUT = [];
+    let oobColor;
+    let oobWeight;
+    let resizeTimeout;
+    let transitionTimers = [];
+
+    const ts = {
+      currentState: 0,
+      previousState: -1,
+      transitionProgress: 1,
+      TRANSITION_DURATION: 1500,
+      transitionStartTime: 0
+    };
+
+    function buildLUTs() {
+      colorLUT = new Array(SETTINGS.LUT_STEPS);
+      weightLUT = new Array(SETTINGS.LUT_STEPS);
+      oobColor = palette(-0.2, SETTINGS.palette);
+      oobWeight = 100;
+
+      for (let i = 0; i < SETTINGS.LUT_STEPS; i++) {
+        const t = i / (SETTINGS.LUT_STEPS - 1);
+        colorLUT[i] = palette(t, SETTINGS.palette);
+        weightLUT[i] = Math.round(100 + t * 800);
+      }
+    }
+
+    function getTextWidth(text, font) {
+      const canvas = document.createElement("canvas");
+      const context = canvas.getContext("2d");
+      context.font = font;
+      const metrics = context.measureText(text);
+      const width = metrics.width;
+      const height = metrics.actualBoundingBoxAscent + metrics.actualBoundingBoxDescent;
+      return Math.max(width, height, SETTINGS.fontSize * 0.55);
+    }
+
+    function palette(t, p) {
+      const scaled = t * SETTINGS.paletteScale + SETTINGS.paletteOffset;
+      const r = (p.a.r + p.b.r * Math.cos(6.28318 * (p.c.r * scaled + p.d.r))) * 255;
+      const g = (p.a.g + p.b.g * Math.cos(6.28318 * (p.c.g * scaled + p.d.g))) * 255;
+      const b = (p.a.b + p.b.b * Math.cos(6.28318 * (p.c.b * scaled + p.d.b))) * 255;
+      return `rgb(${Math.round(r)}, ${Math.round(g)}, ${Math.round(b)})`;
+    }
+
+    function updateCharacter(newChar) {
+      const cleanChar = (newChar || " ").slice(0, 2);
+      SETTINGS.char = cleanChar;
+
+      const totalDuration = 600;
+      const flipDuration = 150;
+
+      for (const id of transitionTimers) clearTimeout(id);
+      transitionTimers = [];
+
+      const origin = { x: dims.x * 0.95, y: dims.y * 0.5 };
+      const distances = [];
+      let maxDist = 1;
+
+      for (let i = 0; i < gridItems.length; i++) {
+        const item = gridItems[i];
+        const dist = Math.hypot(item.x - origin.x, item.y - origin.y);
+        distances.push(dist);
+        if (dist > maxDist) maxDist = dist;
+      }
+
+      for (let i = 0; i < gridItems.length; i++) {
+        const item = gridItems[i];
+        const delay = (distances[i] / maxDist) * totalDuration;
+        item.el.style.transition = `transform ${flipDuration}ms ease-in`;
+        item.el.style.transformOrigin = "center center";
+
+        const t1 = setTimeout(() => {
+          item.el.style.transform = "scale(0)";
+        }, delay);
+        const t2 = setTimeout(() => {
+          item.el.textContent = cleanChar;
+          item.el.style.transition = `transform ${flipDuration}ms ease-out`;
+          item.el.style.transform = "scale(1)";
+        }, delay + flipDuration);
+        const t3 = setTimeout(() => {
+          item.el.style.transition = "";
+          item.el.style.transform = "";
+        }, delay + flipDuration * 2 + 50);
+
+        transitionTimers.push(t1, t2, t3);
+      }
+    }
+
+    function init() {
+      dims.reset(window.innerWidth, window.innerHeight);
+      hdims.reset(window.innerWidth / 2, window.innerHeight / 2);
+
+      WWidth = getTextWidth(SETTINGS.char, `900 ${SETTINGS.fontSize}px Arial`);
+      gridDim.resetToVector(dims.scaleNew(1 / WWidth)).ceil();
+
+      letterfield.innerHTML = "";
+      letterfield.style.setProperty("--w-width", `${WWidth}px`);
+      letterfield.style.setProperty("font-size", `${SETTINGS.fontSize}px`);
+      letterfield.style.setProperty("width", `${WWidth * gridDim.x}px`);
+      letterfield.style.setProperty("height", `${WWidth * gridDim.y}px`);
+
+      gridItems = [];
+      for (let i = 0; i < gridDim.x * gridDim.y; i++) {
+        const el = document.createElement("div");
+        el.textContent = SETTINGS.char;
+        letterfield.appendChild(el);
+
+        gridItems.push({
+          el,
+          pos: new Vec2((i % gridDim.x) * WWidth + WWidth / 2, Math.floor(i / gridDim.x) * WWidth + WWidth / 2),
+          x: (i % gridDim.x) * WWidth + WWidth / 2,
+          y: Math.floor(i / gridDim.x) * WWidth + WWidth / 2,
+          bucket: -1
+        });
+      }
+
+      buildLUTs();
+    }
+
+    function getStateVal(state, item, time, cosA, sinA) {
+      if (state === 3) {
+        const dx = item.x - hdims.x;
+        const dy = item.y - hdims.y + hdims.y / 2.5;
+        return (dy + Math.cos(dx * 0.002 + time * 0.003) * 150) * 0.004 - 0.5;
+      }
+
+      if (state === 0) {
+        const dx = item.x - hdims.x;
+        const dy = item.y - hdims.y;
+        const dist = Math.sqrt(dx * dx + dy * dy);
+        return Math.sin(dist * 0.01 - time * 0.005) * 0.5 + 0.5;
+      }
+
+      if (state === 1) {
+        const v = (cosA * item.x + sinA * item.y) * 0.002;
+        return Math.cos(v * 2) * 0.5 + 0.5;
+      }
+
+      const dx = item.x - mouse.x;
+      const dy = item.y - mouse.y;
+      const dist = Math.sqrt(dx * dx + dy * dy);
+      return Math.max(0, 1 - dist / 500);
+    }
+
+    function animate(time) {
+      const scaledTime = time * SETTINGS.timeScale;
+      const cycleDuration = 20000;
+      const progress = (scaledTime % cycleDuration) / (cycleDuration / 4);
+      const patterns = ["Ripple", "Gradient", "Mouse", "Wave"];
+      const activeState = SETTINGS.pattern === "Cycle" ? Math.floor(progress) : patterns.indexOf(SETTINGS.pattern);
+      const maxBucket = SETTINGS.LUT_STEPS - 1;
+      const angle = scaledTime * 0.001;
+      const cosA = Math.cos(angle) * 2;
+      const sinA = Math.sin(angle) * 2;
+
+      if (activeState !== ts.currentState) {
+        ts.previousState = ts.currentState;
+        ts.currentState = activeState;
+        ts.transitionStartTime = scaledTime;
+        ts.transitionProgress = 0;
+      }
+
+      if (ts.transitionProgress < 1) {
+        ts.transitionProgress = Math.min(1, (scaledTime - ts.transitionStartTime) / ts.TRANSITION_DURATION);
+      }
+
+      const t = ts.transitionProgress * ts.transitionProgress * (3 - 2 * ts.transitionProgress);
+
+      for (let i = 0, len = gridItems.length; i < len; i++) {
+        const item = gridItems[i];
+        const newVal = getStateVal(ts.currentState, item, scaledTime, cosA, sinA);
+        let val = newVal;
+
+        if (t < 1 && ts.previousState >= 0) {
+          const oldVal = getStateVal(ts.previousState, item, scaledTime, cosA, sinA);
+          val = oldVal + (newVal - oldVal) * t;
+        }
+
+        const bucket = Math.min(Math.max(Math.round(val * maxBucket), 0), maxBucket) | 0;
+        if (bucket === item.bucket) continue;
+
+        item.bucket = bucket;
+        item.el.style.fontWeight = weightLUT[bucket] || oobWeight;
+        item.el.style.color = colorLUT[bucket] || oobColor;
+      }
+
+      requestAnimationFrame(animate);
+    }
+
+    window.addEventListener("mousemove", (event) => {
+      mouse.x = event.clientX;
+      mouse.y = event.clientY;
+    });
+
+    window.addEventListener("resize", () => {
+      clearTimeout(resizeTimeout);
+      resizeTimeout = setTimeout(init, 100);
+    });
+
+    init();
+    requestAnimationFrame(animate);
+  </script>
+</body>
+</html>
+

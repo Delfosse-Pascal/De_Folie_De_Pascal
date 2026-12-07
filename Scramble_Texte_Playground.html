@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ressources Gratuites Pour Webmasters</title>
+  <style>
+    :root {
+      --bg: #111314;
+      --panel: #171a1d;
+      --text: #f4f1e8;
+      --muted: #b8b4aa;
+      --accent: #e7d17f;
+      --line: rgba(255, 255, 255, .11);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      min-height: 100%;
+      margin: 0;
+      background:
+        radial-gradient(circle at 20% 20%, rgba(231, 209, 127, .14), transparent 30%),
+        radial-gradient(circle at 80% 72%, rgba(90, 145, 255, .12), transparent 34%),
+        var(--bg);
+      color: var(--text);
+      font-family: Arial, Helvetica, sans-serif;
+    }
+
+    body {
+      display: grid;
+      place-items: center;
+      padding: clamp(24px, 6vw, 80px);
+      overflow-x: hidden;
+    }
+
+    main {
+      width: min(880px, 100%);
+      padding: clamp(28px, 6vw, 68px);
+      border: 1px solid var(--line);
+      background: linear-gradient(145deg, rgba(255, 255, 255, .055), rgba(255, 255, 255, .02));
+      box-shadow: 0 32px 90px rgba(0, 0, 0, .36);
+    }
+
+    h1,
+    p {
+      margin: 0;
+      cursor: default;
+    }
+
+    h1 {
+      max-width: 720px;
+      color: var(--accent);
+      font-size: clamp(2.2rem, 7vw, 5.8rem);
+      line-height: .94;
+      font-weight: 900;
+      overflow-wrap: anywhere;
+    }
+
+    .content {
+      display: grid;
+      gap: 22px;
+      margin-top: clamp(26px, 5vw, 46px);
+    }
+
+    p {
+      color: var(--muted);
+      font-size: clamp(1rem, 2.2vw, 1.28rem);
+      line-height: 1.72;
+    }
+
+    .lead {
+      color: var(--text);
+      font-size: clamp(1.08rem, 2.5vw, 1.45rem);
+    }
+
+    .scramble {
+      text-wrap: pretty;
+    }
+
+    .cursor {
+      color: var(--accent);
+    }
+  </style>
+  <!-- Commandes locales: Accueil, plein ecran, fondu entre pages. -->
+  <link rel="stylesheet" href="site-local.css">
+  <script src="site-local.js" defer></script>
+
+    <link rel="stylesheet" href="https://filedn.eu/llN3kr5vmyEBPIWCwFj3O6h/Site_Web/basedusite.css">
+    <link rel="stylesheet" href="https://filedn.eu/llN3kr5vmyEBPIWCwFj3O6h/Site_Web/style.css">
+    <script src="https://filedn.eu/llN3kr5vmyEBPIWCwFj3O6h/Site_Web/script.js" defer></script>
+    <script src="https://filedn.eu/llN3kr5vmyEBPIWCwFj3O6h/Site_Web/menu.js" defer></script>
+</head>
+<body>
+<main aria-label="Presentation des ressources gratuites">
+    <h1 class="scramble">Ressources Gratuites Pour Webmasters</h1>
+    <section class="content">
+      <p class="scramble lead">Je mets a votre disposition une collection unique de plus d'un million de fichiers precieux et rares, entierement gratuits. Trouvez des ressources de qualite professionnelle pour donner vie a tous vos projets.</p>
+      <p class="scramble">Images et arts : arriere-plans HD, PNG, illustrations, alphabets scintillants (glitters), icones. Musique et audio : chansons, bandes-son, effets sonores. Videos et montage : clips, sequences de transition pro, effets visuels.</p>
+    </section>
+  </main>
+
+  <script>
+    const glyphs = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789#%&<>/\\[]{}*+-=_░▒▓█";
+    const elements = [...document.querySelectorAll(".scramble")];
+
+    function scramble(element, duration = 950) {
+      const original = element.dataset.original || element.textContent;
+      element.dataset.original = original;
+
+      const start = performance.now();
+      const letters = [...original];
+      const settle = letters.map((_, index) => index / Math.max(1, letters.length - 1));
+
+      function frame(now) {
+        const progress = Math.min(1, (now - start) / duration);
+        const output = letters.map((char, index) => {
+          if (char === " " || char === "\n") return char;
+          const revealAt = settle[index] * .72;
+          if (progress >= revealAt + .18) return char;
+          return glyphs[(Math.random() * glyphs.length) | 0];
+        }).join("");
+
+        element.textContent = output;
+
+        if (progress < 1) {
+          requestAnimationFrame(frame);
+        } else {
+          element.textContent = original;
+        }
+      }
+
+      requestAnimationFrame(frame);
+    }
+
+    elements.forEach((element, index) => {
+      setTimeout(() => scramble(element, 1050 + index * 180), 250 + index * 220);
+      element.addEventListener("pointerenter", () => scramble(element, 820));
+      element.addEventListener("pointerdown", () => scramble(element, 820));
+    });
+
+    setInterval(() => {
+      const target = elements[Math.floor(Math.random() * elements.length)];
+      scramble(target, 760);
+    }, 5200);
+  </script>
+</body>
+</html>
+

@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Three.js Hologram Effect</title>
+  <style>
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #020409;
+    }
+
+    #app {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 50% 58%, rgb(0 213 255 / 0.12), transparent 22rem),
+        linear-gradient(180deg, #060911 0%, #020409 100%);
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: grab;
+    }
+
+    canvas:active {
+      cursor: grabbing;
+    }
+
+    .fallback {
+      position: fixed;
+      inset: 0;
+      display: none;
+      place-items: center;
+      padding: 2rem;
+      color: #d8f8ff;
+      background: #020409;
+      font: 600 1rem/1.4 "Segoe UI", system-ui, sans-serif;
+      text-align: center;
+    }
+
+    .fallback.is-visible {
+      display: grid;
+    }
+  </style>
+  <!-- Commandes locales: Accueil, plein ecran, fondu entre pages. -->
+  <link rel="stylesheet" href="../site-local.css">
+  <script src="../site-local.js" defer></script>
+
+    <link rel="stylesheet" href="https://filedn.eu/llN3kr5vmyEBPIWCwFj3O6h/Site_Web/basedusite.css">
+    <link rel="stylesheet" href="https://filedn.eu/llN3kr5vmyEBPIWCwFj3O6h/Site_Web/style.css">
+    <script src="https://filedn.eu/llN3kr5vmyEBPIWCwFj3O6h/Site_Web/script.js" defer></script>
+    <script src="https://filedn.eu/llN3kr5vmyEBPIWCwFj3O6h/Site_Web/menu.js" defer></script>
+</head>
+<body>
+<div id="app"></div>
+  <p class="fallback" id="fallback">WebGL n'est pas disponible dans ce navigateur.</p>
+
+  <script src="images2/three.min.js"></script>
+  <script>
+    const vertexShader = `
+uniform float uTime;
+uniform float uProgress;
+uniform float uMinY;
+uniform float uMaxY;
+
+varying vec3 vPosition;
+varying vec3 vNormal;
+
+float random(vec2 st) {
+  return fract(sin(dot(st.xy, vec2(12.9898, 78.233))) * 43758.5453123);
+}
+
+void main() {
+  vec4 modelPosition = modelMatrix * vec4(position, 1.0);
+
+  float glitchTime = uTime - modelPosition.y;
+  float glitchStrengthBase = sin(glitchTime) * sin(glitchTime * 3.45) + sin(glitchTime * 8.76);
+  glitchStrengthBase /= 3.0;
+  glitchStrengthBase = smoothstep(0.5, 1.0, glitchStrengthBase);
+  glitchStrengthBase *= 2.0;
+  modelPosition.x += (random(modelPosition.xz + uTime) - 0.5) * glitchStrengthBase;
+  modelPosition.z += (random(modelPosition.xz + uTime) - 0.5) * glitchStrengthBase;
+
+  float normalizedY = (modelPosition.y - uMinY) / (uMaxY - uMinY);
+  float diff = abs(normalizedY - uProgress);
+  float scanGlitch = smoothstep(0.02, 0.0, diff);
+  scanGlitch *= 0.3;
+
+  modelPosition.x += (random(modelPosition.xz + uTime) - 0.5) * scanGlitch;
+  modelPosition.z += (random(modelPosition.xz + uTime) - 0.5) * scanGlitch;
+
+  gl_Position = projectionMatrix * viewMatrix * modelPosition;
+  vPosition = modelPosition.xyz;
+
+  vec4 newNormal = modelMatrix * vec4(normal, 0.0);
+  vNormal = newNormal.xyz;
+}`;
+
+    const fragmentShader = `
+uniform float uTime;
+uniform float uIndex;
+uniform float uCurrentIndex;
+uniform float uNextIndex;
+uniform float uProgress;
+uniform vec3 uColor;
+uniform float uMinY;
+uniform float uMaxY;
+
+varying vec3 vPosition;
+varying vec3 vNormal;
+
+void main() {
+  if (uIndex != uCurrentIndex && uIndex != uNextIndex) {
+    discard;
+  }
+
+  float lines = 20.0;
+  float offset = vPosition.y - uTime * 0.2;
+  float density = mod(offset * lines, 1.0);
+  density = pow(density, 3.0);
+
+  vec3 viewDirection = normalize(vPosition - cameraPosition);
+  float fresnel = 1.0 - abs(dot(normalize(vNormal), viewDirection));
+  fresnel = pow(fresnel, 2.0);
+
+  float falloff = smoothstep(0.8, 0.0, fresnel);
+  float holographic = density * fresnel;
+  holographic += fresnel * 1.25;
+  holographic *= falloff;
+
+  float normalizedY = (vPosition.y - uMinY) / (uMaxY - uMinY);
+  if (uIndex == uCurrentIndex && normalizedY < uProgress) {
+    discard;
+  }
+  if (uIndex == uNextIndex && normalizedY > uProgress) {
+    discard;
+  }
+
+  gl_FragColor = vec4(uColor, holographic);
+}`;
+
+    const app = document.querySelector("#app");
+    const fallback = document.querySelector("#fallback");
+    const color = new THREE.Color("#00d5ff");
+    const stageColor = new THREE.Color("#d4d4d4");
+    const posY = 0.5;
+    const transitionHold = 2.65;
+    const transitionDuration = 1.35;
+    const transitionCycle = transitionHold + transitionDuration;
+    const pointer = {
+      active: false,
+      x: 0,
+      y: 0,
+      targetYaw: 0,
+      targetPitch: 0,
+      yaw: 0,
+      pitch: 0
+    };
+
+    function makeUniforms(index, minY, maxY) {
+      return {
+        uColor: new THREE.Uniform(color.clone()),
+        uTime: new THREE.Uniform(0),
+        uProgress: new THREE.Uniform(0),
+        uIndex: new THREE.Uniform(index),
+        uCurrentIndex: new THREE.Uniform(0),
+        uNextIndex: new THREE.Uniform(1),
+        uMinY: new THREE.Uniform(minY),
+        uMaxY: new THREE.Uniform(maxY)
+      };
+    }
+
+    function smoothstep(edge0, edge1, value) {
+      const x = Math.min(Math.max((value - edge0) / (edge1 - edge0), 0), 1);
+      return x * x * (3 - 2 * x);
+    }
+
+    function init() {
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(35, window.innerWidth / window.innerHeight, 0.1, 100);
+      camera.position.set(0, 3.6, -10);
+      scene.add(camera);
+
+      const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      if ("outputEncoding" in renderer) {
+        renderer.outputEncoding = THREE.sRGBEncoding;
+      }
+      app.append(renderer.domElement);
+
+      const ambientLight = new THREE.AmbientLight("#ffffff", 0.5);
+      scene.add(ambientLight);
+
+      const directionalLight = new THREE.DirectionalLight("#a4d5f4", 1);
+      directionalLight.position.set(0, 3, 1);
+      scene.add(directionalLight);
+
+      const pointLight = new THREE.PointLight(color, 2, 10);
+      pointLight.position.set(0, -1.3, 0);
+      scene.add(pointLight);
+
+      const stage = new THREE.Mesh(
+        new THREE.CylinderGeometry(2, 2, 0.5, 128),
+        new THREE.MeshStandardMaterial({
+          color: stageColor,
+          roughness: 0.42,
+          metalness: 0.08
+        })
+      );
+      stage.position.set(0, -2, 0);
+      scene.add(stage);
+
+      const geometries = [
+        new THREE.TorusKnotGeometry(1, 0.5, 128, 32),
+        new THREE.IcosahedronGeometry(2, 24),
+        new THREE.TorusGeometry(1.4, 0.5, 128, 32)
+      ];
+
+      geometries.forEach(geometry => geometry.computeBoundingBox());
+      const minY = Math.min(...geometries.map(geometry => geometry.boundingBox.min.y)) + posY - 0.1;
+      const maxY = Math.max(...geometries.map(geometry => geometry.boundingBox.max.y)) + posY + 0.1;
+
+      const meshes = geometries.map((geometry, index) => {
+        const material = new THREE.ShaderMaterial({
+          vertexShader,
+          fragmentShader,
+          uniforms: makeUniforms(index, minY, maxY),
+          transparent: true,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false
+        });
+
+        const mesh = new THREE.Mesh(geometry, material);
+        mesh.position.y = posY;
+        scene.add(mesh);
+        return mesh;
+      });
+
+      const clock = new THREE.Clock();
+
+      function updateCamera() {
+        pointer.yaw += (pointer.targetYaw - pointer.yaw) * 0.08;
+        pointer.pitch += (pointer.targetPitch - pointer.pitch) * 0.08;
+        camera.position.x = Math.sin(pointer.yaw) * 10;
+        camera.position.z = -Math.cos(pointer.yaw) * 10;
+        camera.position.y = 3.6 + pointer.pitch;
+        camera.lookAt(0, 0, 0);
+      }
+
+      function animate() {
+        requestAnimationFrame(animate);
+        const delta = clock.getDelta();
+        const elapsed = clock.getElapsedTime();
+        const baseIndex = Math.floor(elapsed / transitionCycle) % meshes.length;
+        const nextIndex = (baseIndex + 1) % meshes.length;
+        const phase = elapsed % transitionCycle;
+        const progress = phase < transitionHold ? 0 : smoothstep(0, 1, (phase - transitionHold) / transitionDuration);
+
+        meshes.forEach((mesh, index) => {
+          mesh.rotation.y += delta * 0.5;
+          mesh.rotation.x += index === 1 ? delta * 0.12 : delta * 0.5;
+          mesh.material.uniforms.uTime.value = elapsed;
+          mesh.material.uniforms.uProgress.value = progress;
+          mesh.material.uniforms.uCurrentIndex.value = baseIndex;
+          mesh.material.uniforms.uNextIndex.value = nextIndex;
+        });
+
+        updateCamera();
+        renderer.render(scene, camera);
+      }
+
+      window.addEventListener("resize", () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      });
+
+      renderer.domElement.addEventListener("pointerdown", event => {
+        pointer.active = true;
+        pointer.x = event.clientX;
+        pointer.y = event.clientY;
+        renderer.domElement.setPointerCapture?.(event.pointerId);
+      });
+
+      renderer.domElement.addEventListener("pointermove", event => {
+        if (!pointer.active) return;
+        const dx = event.clientX - pointer.x;
+        const dy = event.clientY - pointer.y;
+        pointer.targetYaw += dx * 0.006;
+        pointer.targetPitch = Math.max(-2, Math.min(2, pointer.targetPitch + dy * 0.006));
+        pointer.x = event.clientX;
+        pointer.y = event.clientY;
+      });
+
+      for (const type of ["pointerup", "pointercancel", "pointerleave"]) {
+        renderer.domElement.addEventListener(type, () => {
+          pointer.active = false;
+        });
+      }
+
+      animate();
+    }
+
+    try {
+      init();
+    } catch (error) {
+      console.error(error);
+      fallback.classList.add("is-visible");
+    }
+  </script>
+</body>
+</html>
+

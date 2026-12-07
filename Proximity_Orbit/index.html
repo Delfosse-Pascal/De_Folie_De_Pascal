@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Proximity Orbit</title>
+  <style>
+    :root {
+      --image-size: clamp(120px, 30vmin, 300px);
+      --center-space: clamp(56px, 11vmin, 130px);
+      --rotation: 0deg;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 50% 50%, rgba(255, 255, 255, .96), rgba(220, 220, 220, .82) 48%, #efefef 76%),
+        #efefef;
+    }
+
+    body {
+      display: grid;
+      place-items: center;
+      min-height: 100vh;
+      font-family: Arial, Helvetica, sans-serif;
+    }
+
+    .stage {
+      position: fixed;
+      inset: 0;
+      overflow: hidden;
+      background: radial-gradient(circle, rgba(255, 255, 255, .58), rgba(196, 196, 196, .42) 52%, rgba(255, 255, 255, .88));
+    }
+
+    .orbit {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 0;
+      height: 0;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      transform: rotate(var(--rotation));
+      transform-origin: 0 0;
+      will-change: transform;
+    }
+
+    .orbit-item {
+      --angle: calc(360deg / 9 * var(--i));
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: var(--image-size);
+      aspect-ratio: 1;
+      transform:
+        rotate(var(--angle))
+        translate(var(--center-space), var(--center-space));
+      transform-origin: 0 0;
+      will-change: transform;
+    }
+
+    .photo {
+      width: 100%;
+      height: 100%;
+      padding: 0;
+      border: 0;
+      display: block;
+      overflow: hidden;
+      cursor: default;
+      background: transparent;
+      transform:
+        rotate(calc(-1 * (var(--angle) + var(--rotation))))
+        scale(var(--distance, .42));
+      transform-origin: center;
+      transition: filter 160ms ease;
+      will-change: transform;
+    }
+
+    .photo img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      pointer-events: none;
+      user-select: none;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, .18);
+    }
+
+    .photo:hover img {
+      filter: saturate(1.08) contrast(1.05);
+    }
+  </style>
+  <!-- Commandes locales: Accueil, plein ecran, fondu entre pages. -->
+  <link rel="stylesheet" href="../site-local.css">
+  <script src="../site-local.js" defer></script>
+
+    <link rel="stylesheet" href="https://filedn.eu/llN3kr5vmyEBPIWCwFj3O6h/Site_Web/basedusite.css">
+    <link rel="stylesheet" href="https://filedn.eu/llN3kr5vmyEBPIWCwFj3O6h/Site_Web/style.css">
+    <script src="https://filedn.eu/llN3kr5vmyEBPIWCwFj3O6h/Site_Web/script.js" defer></script>
+    <script src="https://filedn.eu/llN3kr5vmyEBPIWCwFj3O6h/Site_Web/menu.js" defer></script>
+</head>
+<body>
+<main class="stage" aria-label="Galerie orbitale locale">
+    <!-- Ressources locales: les images originales de l'export sont copiees dans images2. -->
+    <ul class="orbit" id="orbit">
+      <li class="orbit-item" style="--i: 0"><button class="photo" type="button" aria-label="Image 1"><img src="images2/418-300x300.jpg" alt=""></button></li>
+      <li class="orbit-item" style="--i: 1"><button class="photo" type="button" aria-label="Image 2"><img src="images2/398-300x300.jpg" alt=""></button></li>
+      <li class="orbit-item" style="--i: 2"><button class="photo" type="button" aria-label="Image 3"><img src="images2/1039-300x300.jpg" alt=""></button></li>
+      <li class="orbit-item" style="--i: 3"><button class="photo" type="button" aria-label="Image 4"><img src="images2/851-300x300.jpg" alt=""></button></li>
+      <li class="orbit-item" style="--i: 4"><button class="photo" type="button" aria-label="Image 5"><img src="images2/1033-300x300.jpg" alt=""></button></li>
+      <li class="orbit-item" style="--i: 5"><button class="photo" type="button" aria-label="Image 6"><img src="images2/362-300x300.jpg" alt=""></button></li>
+      <li class="orbit-item" style="--i: 6"><button class="photo" type="button" aria-label="Image 7"><img src="images2/516-300x300.jpg" alt=""></button></li>
+      <li class="orbit-item" style="--i: 7"><button class="photo" type="button" aria-label="Image 8"><img src="images2/803-300x300.jpg" alt=""></button></li>
+      <li class="orbit-item" style="--i: 8"><button class="photo" type="button" aria-label="Image 9"><img src="images2/1026-300x300.jpg" alt=""></button></li>
+    </ul>
+  </main>
+
+  <script>
+    const orbit = document.querySelector("#orbit");
+    const photos = [...document.querySelectorAll(".photo")];
+    const pointer = { x: window.innerWidth / 2, y: window.innerHeight / 2, live: false };
+
+    const updatePointer = (event) => {
+      pointer.x = event.clientX;
+      pointer.y = event.clientY;
+      pointer.live = true;
+    };
+
+    document.addEventListener("pointermove", updatePointer, { passive: true });
+    window.addEventListener("resize", () => {
+      if (!pointer.live) {
+        pointer.x = window.innerWidth / 2;
+        pointer.y = window.innerHeight / 2;
+      }
+    });
+
+    function render(time) {
+      const rotation = (time * 0.012) % 360;
+      const autoX = window.innerWidth / 2 + Math.cos(time * 0.00045) * window.innerWidth * 0.18;
+      const autoY = window.innerHeight / 2 + Math.sin(time * 0.00062) * window.innerHeight * 0.18;
+      const focusX = pointer.live ? pointer.x : autoX;
+      const focusY = pointer.live ? pointer.y : autoY;
+      const maxDistance = Math.max(260, Math.min(window.innerWidth, window.innerHeight) * 0.72);
+
+      orbit.style.setProperty("--rotation", `${rotation}deg`);
+
+      photos.forEach((photo) => {
+        const rect = photo.getBoundingClientRect();
+        const cx = rect.left + rect.width / 2;
+        const cy = rect.top + rect.height / 2;
+        const distance = Math.hypot(focusX - cx, focusY - cy);
+        const proximity = Math.max(0, 1 - distance / maxDistance);
+        const scale = 0.18 + proximity * 1.08;
+
+        photo.style.setProperty("--rotation", `${rotation}deg`);
+        photo.style.setProperty("--distance", scale.toFixed(3));
+      });
+
+      requestAnimationFrame(render);
+    }
+
+    requestAnimationFrame(render);
+  </script>
+</body>
+</html>
+

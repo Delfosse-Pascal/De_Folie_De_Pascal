@@ -1,0 +1,333 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Explode!</title>
+  <style>
+    :root {
+      --bg: #0e100f;
+      --green: #0ae448;
+      --soft-green: rgba(10, 228, 72, 0.28);
+      --text: #f4fff7;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 50% 46%, rgba(10, 228, 72, 0.16), transparent 18rem),
+        linear-gradient(145deg, #151817 0%, var(--bg) 58%, #050605 100%);
+      color: var(--text);
+      font-family: Arial, Helvetica, sans-serif;
+    }
+
+    body {
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .scene {
+      position: relative;
+      display: grid;
+      place-items: center;
+      width: min(78vmin, 620px);
+      aspect-ratio: 1;
+      isolation: isolate;
+    }
+
+    .scene::before,
+    .scene::after {
+      content: "";
+      position: absolute;
+      inset: 12%;
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: -2;
+    }
+
+    .scene::before {
+      border: 1px solid rgba(10, 228, 72, 0.2);
+      box-shadow:
+        0 0 60px rgba(10, 228, 72, 0.13),
+        inset 0 0 80px rgba(10, 228, 72, 0.08);
+      transform: scale(0.98);
+    }
+
+    .scene::after {
+      inset: 30%;
+      background: radial-gradient(circle, rgba(10, 228, 72, 0.28), transparent 70%);
+      filter: blur(24px);
+      z-index: -3;
+    }
+
+    .logo {
+      width: min(78vmin, 520px);
+      max-width: 100%;
+      filter:
+        drop-shadow(0 0 18px rgba(10, 228, 72, 0.34))
+        drop-shadow(0 24px 50px rgba(0, 0, 0, 0.32));
+      transform-origin: center;
+      z-index: 2;
+    }
+
+    #g {
+      fill: var(--green);
+    }
+
+    .flair {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 92px;
+      height: 92px;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .flair img {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: clamp(32px, 8vmin, 76px);
+      height: clamp(32px, 8vmin, 76px);
+      object-fit: cover;
+      border-radius: 12px;
+      border: 2px solid rgba(255, 255, 255, 0.88);
+      background: rgba(255, 255, 255, 0.92);
+      box-shadow:
+        0 10px 28px rgba(0, 0, 0, 0.42),
+        0 0 22px var(--soft-green);
+      transform: translate(-50%, -50%);
+      will-change: transform, opacity;
+    }
+
+    .hint {
+      position: fixed;
+      left: 50%;
+      bottom: 22px;
+      transform: translateX(-50%);
+      color: rgba(244, 255, 247, 0.56);
+      font-size: 12px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      pointer-events: none;
+      z-index: 4;
+    }
+
+    .flash {
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(circle at 50% 50%, rgba(10, 228, 72, 0.42), transparent 34%);
+      opacity: 0;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    @media (max-width: 720px) {
+      .scene {
+        width: 92vmin;
+      }
+
+      .hint {
+        bottom: 14px;
+        font-size: 10px;
+      }
+    }
+  </style>
+  <!-- Commandes locales: Accueil, plein ecran, fondu entre pages. -->
+  <link rel="stylesheet" href="../site-local.css">
+  <script src="../site-local.js" defer></script>
+
+    <link rel="stylesheet" href="https://filedn.eu/llN3kr5vmyEBPIWCwFj3O6h/Site_Web/basedusite.css">
+    <link rel="stylesheet" href="https://filedn.eu/llN3kr5vmyEBPIWCwFj3O6h/Site_Web/style.css">
+    <script src="https://filedn.eu/llN3kr5vmyEBPIWCwFj3O6h/Site_Web/script.js" defer></script>
+    <script src="https://filedn.eu/llN3kr5vmyEBPIWCwFj3O6h/Site_Web/menu.js" defer></script>
+</head>
+<body>
+<div class="flash" aria-hidden="true"></div>
+  <main class="scene" aria-label="Animation locale Explode">
+    <svg class="logo" viewBox="0 0 1080 1080" fill="none" aria-hidden="true">
+      <path id="g" d="M793 518.654C793 518.654 793 518.829 793 518.934L770.197 618.386C768.967 624.012 763.38 628.135 756.915 628.135H729.404C727.366 628.135 725.539 629.498 724.977 631.455C699.573 718.082 665.175 777.628 619.745 813.376C581.095 843.813 533.451 858 469.819 858C412.618 858 374.074 839.514 341.362 803.032C298.145 754.809 280.261 675.869 291.083 580.75C310.618 402.184 402.745 222.01 580.217 222.01C634.185 221.521 676.559 238.26 706.039 271.667C737.204 306.995 753.05 360.216 753.121 429.86C753.015 436.185 747.78 441.287 741.491 441.287H611.488C606.885 441.287 602.774 437.129 602.844 432.551C601.79 384.397 587.56 360.915 559.311 360.915C509.488 360.915 480.079 428.917 464.479 466.622C442.694 519.283 431.627 576.452 433.805 633.412C434.824 659.935 439.075 697.22 464.127 712.666C486.333 726.364 518.026 717.279 537.21 702.113C556.394 686.947 571.819 660.703 578.319 636.766C579.233 633.447 579.303 630.861 578.425 629.708C577.511 628.52 574.981 628.24 573.049 628.24H539.67C536.086 628.24 532.537 626.598 530.394 623.942C528.602 621.705 527.899 618.945 528.532 616.219L551.37 516.592C552.494 511.491 557.097 507.647 562.754 506.948V506.703H781.827C782.354 506.703 782.881 506.703 783.373 506.808C789.065 507.542 793.07 512.853 792.965 518.654H793Z"></path>
+    </svg>
+    <div class="flair" aria-hidden="true"></div>
+  </main>
+  <div class="hint" aria-hidden="true">click to explode</div>
+
+  <script src="images2/gsap.min.js"></script>
+  <script src="images2/CustomEase.min.js"></script>
+  <script src="images2/CustomWiggle.min.js"></script>
+  <script src="images2/Physics2DPlugin.min.js"></script>
+  <script>
+    const flair = document.querySelector(".flair");
+    const logo = document.querySelector(".logo");
+    const flash = document.querySelector(".flash");
+    const hint = document.querySelector(".hint");
+    const imagePaths = Array.from({ length: 26 }, (_, index) => {
+      return `images2/${String(index + 1).padStart(2, "0")}.gif`;
+    });
+
+    function createPieces() {
+      flair.replaceChildren();
+      const count = Math.min(26, Math.max(18, Math.round(window.innerWidth / 54)));
+
+      for (let index = 0; index < count; index += 1) {
+        const img = document.createElement("img");
+        img.src = imagePaths[index % imagePaths.length];
+        img.alt = "";
+        img.decoding = "async";
+        img.loading = "eager";
+        img.style.rotate = `${(360 / count) * index}deg`;
+        flair.appendChild(img);
+      }
+    }
+
+    function fallbackExplode() {
+      const pieces = Array.from(flair.querySelectorAll("img"));
+      pieces.forEach((piece, index) => {
+        const angle = (Math.PI * 2 * index) / pieces.length;
+        piece.animate([
+          { transform: "translate(-50%, -50%) scale(0.1)", opacity: 1 },
+          {
+            transform: `translate(calc(-50% + ${Math.cos(angle) * 42}vw), calc(-50% + ${Math.sin(angle) * 42}vh)) rotate(${index * 47}deg) scale(0.7)`,
+            opacity: 0
+          }
+        ], {
+          duration: 1900,
+          easing: "cubic-bezier(.18,.9,.28,1)",
+          fill: "forwards"
+        });
+      });
+    }
+
+    function explode() {
+      createPieces();
+      const pieces = gsap.utils.toArray(".flair img");
+
+      if (!window.gsap || pieces.length === 0) {
+        fallbackExplode();
+        return;
+      }
+
+      gsap.killTweensOf(["#g", ".logo", ".flair img", ".flash", ".hint"]);
+      gsap.set(".flair img", {
+        xPercent: -50,
+        yPercent: -50,
+        x: 0,
+        y: 0,
+        opacity: 1,
+        scale: 0,
+        rotation: () => gsap.utils.random(-25, 25)
+      });
+
+      if (window.CustomEase && window.CustomWiggle) {
+        gsap.registerPlugin(CustomEase, CustomWiggle);
+        if (!gsap.parseEase("wiggle")) {
+          CustomWiggle.create("wiggle", { wiggles: 8, type: "anticipate" });
+        }
+      }
+
+      if (window.Physics2DPlugin) {
+        gsap.registerPlugin(Physics2DPlugin);
+      }
+
+      const tl = gsap.timeline();
+      tl.set(".flash", { opacity: 0 })
+        .to(".flash", { opacity: 1, duration: 0.08, ease: "power2.out" }, 0)
+        .to(".flash", { opacity: 0, duration: 0.8, ease: "power2.out" }, 0.08)
+        .fromTo(".logo", {
+          scale: 0.72,
+          rotation: -6,
+          opacity: 0
+        }, {
+          scale: 1,
+          rotation: 0,
+          opacity: 1,
+          duration: 0.46,
+          ease: "back.out(2)"
+        }, 0)
+        .to("#g", {
+          duration: 1.55,
+          transformOrigin: "center center",
+          rotation: 8,
+          x: 8,
+          y: 8,
+          scale: 0.72,
+          ease: window.CustomWiggle ? "wiggle" : "elastic.out(1, 0.22)"
+        }, 0.22)
+        .to("#g", {
+          duration: 0.55,
+          transformOrigin: "center center",
+          rotation: 0,
+          x: 0,
+          y: 0,
+          scale: 1,
+          ease: "power3.out"
+        }, 1.55)
+        .from(".flair img", {
+          scale: 0,
+          duration: 0.18,
+          stagger: 0.009,
+          ease: "back.out(4)"
+        }, 0.18);
+
+      pieces.forEach((piece, index) => {
+        const angle = (index / pieces.length) * 360 + gsap.utils.random(-18, 18);
+        const velocity = gsap.utils.random(410, 900);
+        const spin = gsap.utils.random(-240, 240);
+
+        tl.to(piece, {
+          physics2D: window.Physics2DPlugin ? {
+            angle,
+            velocity,
+            gravity: 760
+          } : undefined,
+          x: window.Physics2DPlugin ? undefined : Math.cos(angle * Math.PI / 180) * gsap.utils.random(260, 520),
+          y: window.Physics2DPlugin ? undefined : Math.sin(angle * Math.PI / 180) * gsap.utils.random(220, 420),
+          rotation: spin,
+          duration: 3.4,
+          ease: "power1.out"
+        }, 0.2);
+
+        tl.to(piece, {
+          opacity: 0,
+          scale: gsap.utils.random(0.35, 0.9),
+          duration: 0.34,
+          ease: "power1.out"
+        }, 2.25 + index * 0.012);
+      });
+
+      tl.fromTo(".hint", {
+        opacity: 0,
+        y: 8
+      }, {
+        opacity: 1,
+        y: 0,
+        duration: 0.6,
+        ease: "power2.out"
+      }, 2.3);
+    }
+
+    window.addEventListener("pointerdown", explode);
+    window.addEventListener("keydown", (event) => {
+      if (event.code === "Space" || event.code === "Enter") explode();
+    });
+    window.addEventListener("resize", () => {
+      gsap.delayedCall(0.2, explode);
+    });
+
+    window.addEventListener("load", explode);
+  </script>
+</body>
+</html>
+

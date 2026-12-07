@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="fr" data-ready="0" data-frame="0">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Quantum Core</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      overflow: hidden;
+      background: #020104;
+    }
+
+    body {
+      position: fixed;
+      inset: 0;
+      user-select: none;
+      cursor: none;
+    }
+
+    #quantum-canvas {
+      display: block;
+      width: 100vw;
+      height: 100vh;
+      background: #020104;
+    }
+  </style>
+  <!-- Commandes locales: Accueil, plein ecran, fondu entre pages. -->
+  <link rel="stylesheet" href="site-local.css">
+  <script src="site-local.js" defer></script>
+
+    <link rel="stylesheet" href="https://filedn.eu/llN3kr5vmyEBPIWCwFj3O6h/Site_Web/basedusite.css">
+    <link rel="stylesheet" href="https://filedn.eu/llN3kr5vmyEBPIWCwFj3O6h/Site_Web/style.css">
+    <script src="https://filedn.eu/llN3kr5vmyEBPIWCwFj3O6h/Site_Web/script.js" defer></script>
+    <script src="https://filedn.eu/llN3kr5vmyEBPIWCwFj3O6h/Site_Web/menu.js" defer></script>
+</head>
+<body>
+  <canvas id="quantum-canvas" aria-hidden="true"></canvas>
+
+  <script>
+    (() => {
+      "use strict";
+
+      const canvas = document.getElementById("quantum-canvas");
+      const ctx = canvas.getContext("2d", { alpha: false });
+      const root = document.documentElement;
+
+      let dpr = 1;
+      let width = 1;
+      let height = 1;
+      let cx = 0;
+      let cy = 0;
+      let unit = 1;
+      let frame = 0;
+      let pointerX = 0;
+      let pointerY = 0;
+
+      const particles = [];
+      const rings = [];
+      const spikes = [];
+      const rays = [];
+      const dust = [];
+
+      const rand = (min, max) => min + Math.random() * (max - min);
+      const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
+
+      function resize() {
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        width = Math.max(1, window.innerWidth);
+        height = Math.max(1, window.innerHeight);
+        canvas.width = Math.floor(width * dpr);
+        canvas.height = Math.floor(height * dpr);
+        canvas.style.width = `${width}px`;
+        canvas.style.height = `${height}px`;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        cx = width * 0.5;
+        cy = height * 0.5;
+        unit = Math.min(width, height) / 820;
+        pointerX = cx;
+        pointerY = cy;
+      }
+
+      function seed() {
+        particles.length = 0;
+        rings.length = 0;
+        spikes.length = 0;
+        rays.length = 0;
+        dust.length = 0;
+
+        const particleCount = Math.floor(clamp(width * height / 820, 760, 2600));
+        for (let i = 0; i < particleCount; i += 1) {
+          particles.push({
+            a: rand(0, Math.PI * 2),
+            r: rand(80, 430),
+            z: rand(0.25, 1),
+            size: rand(0.55, 2.1),
+            speed: rand(-0.52, 0.92),
+            lift: rand(-72, 72),
+            alpha: rand(0.07, 0.72),
+            phase: rand(0, Math.PI * 2)
+          });
+        }
+
+        for (let i = 0; i < 11; i += 1) {
+          rings.push({
+            r: 82 + i * 30,
+            tilt: rand(0.18, 0.64),
+            speed: rand(-0.018, 0.018),
+            dash: rand(8, 30),
+            gap: rand(16, 54),
+            alpha: 0.24 - i * 0.015,
+            hue: rand(178, 298)
+          });
+        }
+
+        for (let i = 0; i < 86; i += 1) {
+          spikes.push({
+            a: (i / 86) * Math.PI * 2 + rand(-0.04, 0.04),
+            inner: rand(54, 105),
+            outer: rand(150, 310),
+            width: rand(1.2, 4.8),
+            speed: rand(-0.36, 0.36),
+            alpha: rand(0.12, 0.55),
+            phase: rand(0, Math.PI * 2)
+          });
+        }
+
+        for (let i = 0; i < 72; i += 1) {
+          rays.push({
+            a: rand(0, Math.PI * 2),
+            r1: rand(110, 230),
+            r2: rand(300, 620),
+            width: rand(0.65, 2.2),
+            speed: rand(-0.12, 0.12),
+            alpha: rand(0.035, 0.24)
+          });
+        }
+
+        for (let i = 0; i < 290; i += 1) {
+          dust.push({
+            x: Math.random(),
+            y: Math.random(),
+            size: rand(0.35, 1.7),
+            alpha: rand(0.05, 0.48),
+            twinkle: rand(0.3, 2.3)
+          });
+        }
+      }
+
+      function polar(angle, radius, squash = 0.48) {
+        return {
+          x: Math.cos(angle) * radius,
+          y: Math.sin(angle) * radius * squash
+        };
+      }
+
+      function drawBackground(time) {
+        const bg = ctx.createRadialGradient(cx, cy, 0, cx, cy, Math.max(width, height) * 0.76);
+        bg.addColorStop(0, "#071023");
+        bg.addColorStop(0.25, "#03050e");
+        bg.addColorStop(0.72, "#010103");
+        bg.addColorStop(1, "#000000");
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, width, height);
+
+        ctx.save();
+        for (const mote of dust) {
+          const pulse = 0.45 + Math.sin(time * mote.twinkle + mote.x * 20) * 0.45;
+          ctx.fillStyle = `rgba(180, 235, 255, ${mote.alpha * pulse})`;
+          ctx.fillRect(mote.x * width, mote.y * height, mote.size, mote.size);
+        }
+        ctx.restore();
+
+        const lens = ctx.createRadialGradient(cx, cy, 0, cx, cy, 520 * unit);
+        lens.addColorStop(0, "rgba(0, 243, 255, 0.14)");
+        lens.addColorStop(0.38, "rgba(188, 19, 254, 0.055)");
+        lens.addColorStop(0.7, "rgba(0, 60, 120, 0.025)");
+        lens.addColorStop(1, "rgba(0, 0, 0, 0)");
+        ctx.fillStyle = lens;
+        ctx.beginPath();
+        ctx.arc(cx, cy, 540 * unit, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      function drawRays(time) {
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.scale(unit, unit);
+        ctx.globalCompositeOperation = "lighter";
+        ctx.lineCap = "round";
+
+        for (const ray of rays) {
+          const a = ray.a + time * ray.speed;
+          const start = polar(a, ray.r1, 0.62);
+          const end = polar(a + Math.sin(time * 0.5 + ray.a) * 0.12, ray.r2, 0.62);
+          const gradient = ctx.createLinearGradient(start.x, start.y, end.x, end.y);
+          gradient.addColorStop(0, "rgba(255, 255, 255, 0)");
+          gradient.addColorStop(0.28, `rgba(0, 243, 255, ${ray.alpha})`);
+          gradient.addColorStop(0.72, `rgba(188, 19, 254, ${ray.alpha * 0.7})`);
+          gradient.addColorStop(1, "rgba(255, 255, 255, 0)");
+          ctx.strokeStyle = gradient;
+          ctx.lineWidth = ray.width;
+          ctx.beginPath();
+          ctx.moveTo(start.x, start.y);
+          ctx.lineTo(end.x, end.y);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      function drawParticles(time) {
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.scale(unit, unit);
+        ctx.globalCompositeOperation = "lighter";
+
+        const px = (pointerX - cx) / Math.max(1, unit);
+        const py = (pointerY - cy) / Math.max(1, unit);
+
+        for (const p of particles) {
+          const orbit = p.a + time * p.speed * 0.12;
+          const radius = p.r + Math.sin(time * 1.4 + p.phase) * 14;
+          const point = polar(orbit, radius, 0.46 + p.z * 0.16);
+          const forceX = point.x - px;
+          const forceY = point.y - py;
+          const dist = Math.max(1, Math.hypot(forceX, forceY));
+          const repel = dist < 170 ? (1 - dist / 170) * 22 : 0;
+          const x = point.x + (forceX / dist) * repel;
+          const y = point.y + p.lift * p.z + (forceY / dist) * repel;
+
+          const alpha = p.alpha * (0.42 + p.z * 0.74);
+          ctx.fillStyle = `rgba(0, 243, 255, ${alpha})`;
+          ctx.beginPath();
+          ctx.arc(x, y, p.size * (0.7 + p.z), 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      function drawRings(time) {
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.scale(unit, unit);
+        ctx.globalCompositeOperation = "lighter";
+        ctx.lineCap = "round";
+
+        for (const ring of rings) {
+          ctx.save();
+          ctx.rotate(time * ring.speed * 11);
+          ctx.scale(1, ring.tilt);
+          ctx.setLineDash([ring.dash, ring.gap]);
+          ctx.lineDashOffset = -time * 65;
+          ctx.strokeStyle = `hsla(${ring.hue}, 100%, 66%, ${ring.alpha})`;
+          ctx.lineWidth = 1.25;
+          ctx.beginPath();
+          ctx.arc(0, 0, ring.r, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+        ctx.restore();
+      }
+
+      function drawCore(time) {
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.scale(unit, unit);
+        ctx.globalCompositeOperation = "lighter";
+
+        for (const spike of spikes) {
+          const a = spike.a + Math.sin(time * 0.7 + spike.phase) * 0.05 + time * spike.speed * 0.015;
+          const pulse = 0.7 + Math.sin(time * 2.8 + spike.phase) * 0.28;
+          const p1 = polar(a, spike.inner, 0.95);
+          const p2 = polar(a, spike.outer * pulse, 0.95);
+          const grad = ctx.createLinearGradient(p1.x, p1.y, p2.x, p2.y);
+          grad.addColorStop(0, `rgba(255, 255, 255, ${spike.alpha * 0.95})`);
+          grad.addColorStop(0.35, `rgba(0, 243, 255, ${spike.alpha})`);
+          grad.addColorStop(1, "rgba(188, 19, 254, 0)");
+          ctx.strokeStyle = grad;
+          ctx.lineWidth = spike.width;
+          ctx.beginPath();
+          ctx.moveTo(p1.x, p1.y);
+          ctx.lineTo(p2.x, p2.y);
+          ctx.stroke();
+        }
+
+        const flare = ctx.createRadialGradient(-20, -24, 0, 0, 0, 170);
+        flare.addColorStop(0, "rgba(255, 255, 255, 1)");
+        flare.addColorStop(0.16, "rgba(170, 255, 255, 0.95)");
+        flare.addColorStop(0.38, "rgba(0, 243, 255, 0.64)");
+        flare.addColorStop(0.68, "rgba(188, 19, 254, 0.24)");
+        flare.addColorStop(1, "rgba(0, 0, 0, 0)");
+        ctx.fillStyle = flare;
+        ctx.beginPath();
+        ctx.arc(0, 0, 170 + Math.sin(time * 2.9) * 8, 0, Math.PI * 2);
+        ctx.fill();
+
+        const body = ctx.createRadialGradient(-28, -30, 0, 0, 0, 76);
+        body.addColorStop(0, "#ffffff");
+        body.addColorStop(0.26, "#c9ffff");
+        body.addColorStop(0.56, "#00f3ff");
+        body.addColorStop(1, "#12061f");
+        ctx.fillStyle = body;
+        ctx.beginPath();
+        ctx.arc(0, 0, 70 + Math.sin(time * 4.1) * 5, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.72)";
+        ctx.lineWidth = 1.1;
+        for (let i = 0; i < 6; i += 1) {
+          const r = 34 + i * 9 + Math.sin(time * 2.2 + i) * 3;
+          ctx.beginPath();
+          ctx.arc(0, 0, r, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      function drawLens(time) {
+        ctx.save();
+        ctx.globalCompositeOperation = "screen";
+        ctx.globalAlpha = 0.42;
+        ctx.strokeStyle = "rgba(0, 243, 255, 0.18)";
+        ctx.lineWidth = Math.max(1, unit * 1.4);
+        for (let i = 0; i < 4; i += 1) {
+          ctx.beginPath();
+          ctx.ellipse(
+            cx,
+            cy,
+            (210 + i * 95 + Math.sin(time * 0.8 + i) * 6) * unit,
+            (126 + i * 52 + Math.cos(time * 0.7 + i) * 4) * unit,
+            Math.sin(time * 0.13 + i) * 0.08,
+            0,
+            Math.PI * 2
+          );
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        ctx.save();
+        ctx.globalAlpha = 0.10;
+        ctx.fillStyle = "#000";
+        for (let y = 0; y < height; y += 4) {
+          ctx.fillRect(0, y, width, 1);
+        }
+        ctx.restore();
+      }
+
+      function render(now) {
+        const time = now * 0.001;
+        frame += 1;
+        drawBackground(time);
+        drawRays(time);
+        drawParticles(time);
+        drawRings(time);
+        drawCore(time);
+        drawLens(time);
+
+        if (frame % 10 === 0) {
+          root.dataset.frame = String(frame);
+        }
+      }
+
+      function loop(now) {
+        render(now || performance.now());
+        requestAnimationFrame(loop);
+      }
+
+      window.addEventListener("resize", () => {
+        resize();
+        seed();
+      }, { passive: true });
+
+      window.addEventListener("pointermove", (event) => {
+        pointerX = event.clientX;
+        pointerY = event.clientY;
+      }, { passive: true });
+
+      resize();
+      seed();
+      root.dataset.ready = "1";
+      requestAnimationFrame(loop);
+      setInterval(() => render(performance.now()), 33);
+    })();
+  </script>
+</body>
+</html>

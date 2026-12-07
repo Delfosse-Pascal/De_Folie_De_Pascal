@@ -1,0 +1,330 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Circular Gallery</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    :root {
+      color-scheme: light dark;
+      --bg-dark: rgb(16, 24, 40);
+      --bg-light: rgb(248, 244, 238);
+      --txt-light: rgb(10, 10, 10);
+      --txt-dark: rgb(245, 245, 245);
+      --line-light: rgba(0, 0, 0, .25);
+      --line-dark: rgba(255, 255, 255, .25);
+      --clr-bg: light-dark(var(--bg-light), var(--bg-dark));
+      --clr-txt: light-dark(var(--txt-light), var(--txt-dark));
+      --clr-lines: light-dark(var(--line-light), var(--line-dark));
+      --radius: min(38vmin, 21rem);
+      --thumb-w: clamp(42px, 7vw, 118px);
+      --center-size: min(44vmin, 27rem);
+      font-family: "Segoe UI", system-ui, sans-serif;
+    }
+
+    html,
+    body {
+      width: 100%;
+      min-height: 100%;
+      margin: 0;
+    }
+
+    body {
+      min-height: 100svh;
+      overflow: hidden;
+      display: grid;
+      place-items: center;
+      gap: 1rem;
+      padding: 1.25rem;
+      background:
+        radial-gradient(circle at 50% 50%, light-dark(rgba(255,255,255,.95), rgba(255,255,255,.1)), transparent 18rem),
+        var(--clr-bg);
+      color: var(--clr-txt);
+    }
+
+    .gallery {
+      position: relative;
+      width: calc(var(--radius) * 2 + var(--thumb-w));
+      height: calc(var(--radius) * 2 + var(--thumb-w) * 1.7);
+      max-width: calc(100vw - 1.5rem);
+      max-height: calc(100svh - 1.5rem);
+      display: grid;
+      place-items: center;
+      isolation: isolate;
+    }
+
+    .gallery-title {
+      position: absolute;
+      top: 1rem;
+      left: 50%;
+      z-index: 4;
+      translate: -50% 0;
+      width: min(36rem, 82vw);
+      pointer-events: none;
+      text-align: center;
+    }
+
+    .gallery-title h1 {
+      margin: 0;
+      color: color-mix(in srgb, var(--clr-txt), transparent 12%);
+      font-size: clamp(1.4rem, 3.5vw, 3rem);
+      font-weight: 650;
+      letter-spacing: .08em;
+      line-height: 1;
+      text-transform: uppercase;
+    }
+
+    .gallery-title p {
+      margin: .55rem auto 0;
+      max-width: 24rem;
+      color: color-mix(in srgb, var(--clr-txt), transparent 36%);
+      font-size: .9rem;
+    }
+
+    .center-preview {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      z-index: 2;
+      width: var(--center-size);
+      aspect-ratio: 1;
+      translate: -50% -50%;
+      border-radius: 999px;
+      overflow: hidden;
+      opacity: 0;
+      scale: .82;
+      outline: 10px solid var(--clr-lines);
+      outline-offset: -10px;
+      background: color-mix(in srgb, var(--clr-txt), transparent 90%);
+      box-shadow: 0 2rem 6rem rgba(0, 0, 0, .28);
+      transition: opacity 180ms ease, scale 320ms ease;
+      pointer-events: none;
+    }
+
+    .gallery.has-active .center-preview {
+      opacity: 1;
+      scale: 1;
+    }
+
+    .center-preview img {
+      width: 100%;
+      height: 100%;
+      display: block;
+      object-fit: cover;
+    }
+
+    .ring {
+      position: absolute;
+      inset: 0;
+      z-index: 3;
+    }
+
+    .card {
+      --angle: 0deg;
+      --d: 0;
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: var(--thumb-w);
+      aspect-ratio: 4 / 6;
+      padding: 0;
+      border: 2px solid var(--clr-bg);
+      border-radius: 1vw;
+      background: transparent;
+      cursor: pointer;
+      translate: -50% -50%;
+      transform:
+        rotate(var(--angle))
+        translateY(calc(-1 * (var(--radius) + var(--d) * 9px)))
+        rotate(calc(-1 * var(--angle)));
+      transition: transform 620ms cubic-bezier(.2,.9,.2,1), z-index 0s;
+    }
+
+    .card::after {
+      content: attr(data-title);
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      z-index: 3;
+      translate: -50% -50%;
+      width: max-content;
+      max-width: 13rem;
+      padding: .25em .9em;
+      border: 1px solid rgba(255, 255, 255, .75);
+      border-radius: 5px;
+      background: rgba(0, 0, 0, .25);
+      color: white;
+      opacity: 0;
+      pointer-events: none;
+      text-align: center;
+      font-size: clamp(.6rem, 1vw, .86rem);
+      line-height: 1.2;
+      backdrop-filter: blur(3px);
+      transition: opacity 160ms ease;
+    }
+
+    .card:hover,
+    .card.is-active {
+      z-index: 20;
+    }
+
+    .card:hover::after,
+    .card.is-active::after {
+      opacity: 1;
+    }
+
+    .card img {
+      width: 100%;
+      height: 100%;
+      display: block;
+      object-fit: cover;
+      border-radius: inherit;
+      outline: 5px solid transparent;
+      outline-offset: -5px;
+      transition: outline 220ms ease, filter 220ms ease;
+    }
+
+    .card:hover img,
+    .card.is-active img {
+      outline-color: var(--clr-lines);
+      filter: saturate(1.05) contrast(1.03);
+    }
+
+    .credit {
+      position: fixed;
+      right: 1rem;
+      bottom: .85rem;
+      color: color-mix(in srgb, var(--clr-txt), transparent 40%);
+      font-size: .78rem;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+    }
+
+    @media (max-width: 740px) {
+      :root {
+        --radius: min(39vmin, 13rem);
+        --thumb-w: clamp(36px, 11vw, 74px);
+        --center-size: min(48vmin, 15rem);
+      }
+
+      .gallery-title {
+        top: .5rem;
+      }
+
+      .gallery-title h1 {
+        font-size: clamp(1rem, 6vw, 1.65rem);
+      }
+
+      .gallery-title p,
+      .credit {
+        display: none;
+      }
+    }
+  </style>
+  <!-- Commandes locales: Accueil, plein ecran, fondu entre pages. -->
+  <link rel="stylesheet" href="../site-local.css">
+  <script src="../site-local.js" defer></script>
+
+    <link rel="stylesheet" href="https://filedn.eu/llN3kr5vmyEBPIWCwFj3O6h/Site_Web/basedusite.css">
+    <link rel="stylesheet" href="https://filedn.eu/llN3kr5vmyEBPIWCwFj3O6h/Site_Web/style.css">
+    <script src="https://filedn.eu/llN3kr5vmyEBPIWCwFj3O6h/Site_Web/script.js" defer></script>
+    <script src="https://filedn.eu/llN3kr5vmyEBPIWCwFj3O6h/Site_Web/menu.js" defer></script>
+</head>
+<body>
+<main class="gallery" id="gallery" aria-label="Galerie circulaire locale">
+    <div class="gallery-title">
+      <h1>Circular Gallery</h1>
+      <p>Survolez ou cliquez une image pour l'afficher au centre.</p>
+    </div>
+
+    <figure class="center-preview" aria-hidden="true">
+      <img id="centerImage" src="" alt="">
+    </figure>
+
+    <section class="ring" aria-label="Images">
+      <button class="card" type="button" data-title="Yoni Kaplan-Nadel" data-src="images2/27-1200x1200.jpg"><img src="images2/27-1200x1200.jpg" alt="Yoni Kaplan-Nadel"></button>
+      <button class="card" type="button" data-title="Alejandro Escamilla" data-src="images2/25-1200x1200.jpg"><img src="images2/25-1200x1200.jpg" alt="Alejandro Escamilla"></button>
+      <button class="card" type="button" data-title="Gabriel Santiago" data-src="images2/372-1200x1200.jpg"><img src="images2/372-1200x1200.jpg" alt="Gabriel Santiago"></button>
+      <button class="card" type="button" data-title="Michael Quinn" data-src="images2/380-1200x1200.jpg"><img src="images2/380-1200x1200.jpg" alt="Michael Quinn"></button>
+      <button class="card" type="button" data-title="Chris Brignola" data-src="images2/392-1200x1200.jpg"><img src="images2/392-1200x1200.jpg" alt="Chris Brignola"></button>
+      <button class="card" type="button" data-title="Matteo Minelli" data-src="images2/456-1200x1200.jpg"><img src="images2/456-1200x1200.jpg" alt="Matteo Minelli"></button>
+      <button class="card" type="button" data-title="Matthew Clark" data-src="images2/469-1200x1200.jpg"><img src="images2/469-1200x1200.jpg" alt="Matthew Clark"></button>
+      <button class="card" type="button" data-title="Volkan Olmez" data-src="images2/497-1200x1200.jpg"><img src="images2/497-1200x1200.jpg" alt="Volkan Olmez"></button>
+      <button class="card" type="button" data-title="Jeff Sheldon" data-src="images2/515-1200x1200.jpg"><img src="images2/515-1200x1200.jpg" alt="Jeff Sheldon"></button>
+      <button class="card" type="button" data-title="Christian Holzinger" data-src="images2/521-1200x1200.jpg"><img src="images2/521-1200x1200.jpg" alt="Christian Holzinger"></button>
+      <button class="card" type="button" data-title="Artur Pokusin" data-src="images2/549-1200x1200.jpg"><img src="images2/549-1200x1200.jpg" alt="Artur Pokusin"></button>
+      <button class="card" type="button" data-title="Sam Wheeler" data-src="images2/569-1200x1200.jpg"><img src="images2/569-1200x1200.jpg" alt="Sam Wheeler"></button>
+      <button class="card" type="button" data-title="Griffin Keller" data-src="images2/637-1200x1200.jpg"><img src="images2/637-1200x1200.jpg" alt="Griffin Keller"></button>
+      <button class="card" type="button" data-title="Fre Sonneveld" data-src="images2/641-1200x1200.jpg"><img src="images2/641-1200x1200.jpg" alt="Fre Sonneveld"></button>
+      <button class="card" type="button" data-title="Luke Pamer" data-src="images2/669-1200x1200.jpg"><img src="images2/669-1200x1200.jpg" alt="Luke Pamer"></button>
+      <button class="card" type="button" data-title="Joshua Earle" data-src="images2/685-1200x1200.jpg"><img src="images2/685-1200x1200.jpg" alt="Joshua Earle"></button>
+      <button class="card" type="button" data-title="Lee Scott" data-src="images2/699-1200x1200.jpg"><img src="images2/699-1200x1200.jpg" alt="Lee Scott"></button>
+      <button class="card" type="button" data-title="Biegun Wschodni" data-src="images2/611-1200x1200.jpg"><img src="images2/611-1200x1200.jpg" alt="Biegun Wschodni"></button>
+      <button class="card" type="button" data-title="Drew Geraets" data-src="images2/480-1200x1200.jpg"><img src="images2/480-1200x1200.jpg" alt="Drew Geraets"></button>
+      <button class="card" type="button" data-title="Julia Caesar" data-src="images2/773-1200x1200.jpg"><img src="images2/773-1200x1200.jpg" alt="Julia Caesar"></button>
+    </section>
+  </main>
+
+  <div class="credit">images2 / local</div>
+
+  <script>
+    const gallery = document.querySelector("#gallery");
+    const centerImage = document.querySelector("#centerImage");
+    const cards = [...document.querySelectorAll(".card")];
+    const total = cards.length;
+    let active = null;
+
+    function signedDistance(index, current) {
+      const raw = index - current;
+      const wrapped = ((raw + total / 2) % total) - total / 2;
+      return wrapped;
+    }
+
+    function layout(current = 0) {
+      cards.forEach((card, index) => {
+        const angle = (index / total) * 360;
+        const d = active === null ? 0 : Math.max(-3, Math.min(3, signedDistance(index, current)));
+        card.style.setProperty("--angle", `${angle}deg`);
+        card.style.setProperty("--d", d.toFixed(2));
+      });
+    }
+
+    function show(index) {
+      active = index;
+      const card = cards[index];
+      centerImage.src = card.dataset.src;
+      centerImage.alt = card.dataset.title;
+      gallery.classList.add("has-active");
+      cards.forEach((item, itemIndex) => item.classList.toggle("is-active", itemIndex === index));
+      layout(index);
+    }
+
+    function clear() {
+      active = null;
+      gallery.classList.remove("has-active");
+      cards.forEach((item) => item.classList.remove("is-active"));
+      layout();
+    }
+
+    cards.forEach((card, index) => {
+      card.addEventListener("mouseenter", () => show(index));
+      card.addEventListener("focus", () => show(index));
+      card.addEventListener("click", () => show(index));
+    });
+
+    gallery.addEventListener("mouseleave", clear);
+    addEventListener("keydown", (event) => {
+      if (event.key === "Escape") clear();
+      if (event.key === "ArrowRight") show(active === null ? 0 : (active + 1) % total);
+      if (event.key === "ArrowLeft") show(active === null ? total - 1 : (active - 1 + total) % total);
+    });
+
+    layout();
+  </script>
+</body>
+</html>
+

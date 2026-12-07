@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Fond pastel anime</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      overflow: hidden;
+    }
+
+    body {
+      min-height: 100vh;
+      background: #f4f8ff;
+    }
+
+    /* Page volontairement sans texte, sans bouton et sans menu : fond pastel anime uniquement. */
+    .pastel-background {
+      position: fixed;
+      inset: 0;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 18% 20%, rgba(255, 176, 210, 0.85), transparent 28%),
+        radial-gradient(circle at 78% 22%, rgba(166, 225, 255, 0.9), transparent 30%),
+        radial-gradient(circle at 24% 82%, rgba(196, 255, 213, 0.9), transparent 32%),
+        radial-gradient(circle at 82% 78%, rgba(255, 230, 150, 0.9), transparent 30%),
+        linear-gradient(135deg, #fff7fb 0%, #eef8ff 45%, #f6fff4 100%);
+      animation: pastel-shift 3s ease-in-out infinite alternate;
+    }
+
+    .pastel-background::before,
+    .pastel-background::after {
+      content: "";
+      position: absolute;
+      width: 70vmax;
+      height: 70vmax;
+      border-radius: 50%;
+      filter: blur(42px);
+      opacity: 0.78;
+      mix-blend-mode: multiply;
+      will-change: transform;
+    }
+
+    .pastel-background::before {
+      left: -18vmax;
+      top: -18vmax;
+      background:
+        radial-gradient(circle, rgba(255, 154, 199, 0.95) 0%, rgba(255, 214, 164, 0.75) 38%, transparent 68%);
+      animation: float-one 7s ease-in-out infinite alternate;
+    }
+
+    .pastel-background::after {
+      right: -18vmax;
+      bottom: -18vmax;
+      background:
+        radial-gradient(circle, rgba(134, 218, 255, 0.95) 0%, rgba(191, 255, 210, 0.76) 42%, transparent 70%);
+      animation: float-two 8s ease-in-out infinite alternate-reverse;
+    }
+
+    .orb {
+      position: absolute;
+      width: 38vmax;
+      height: 38vmax;
+      border-radius: 50%;
+      filter: blur(30px);
+      opacity: 0.82;
+      will-change: transform;
+    }
+
+    .orb-a {
+      left: 8vw;
+      top: 56vh;
+      background: rgba(209, 185, 255, 0.9);
+      animation: drift-a 6s ease-in-out infinite alternate;
+    }
+
+    .orb-b {
+      left: 48vw;
+      top: 16vh;
+      background: rgba(255, 246, 157, 0.9);
+      animation: drift-b 9s ease-in-out infinite alternate;
+    }
+
+    .orb-c {
+      left: 56vw;
+      top: 54vh;
+      background: rgba(156, 255, 235, 0.82);
+      animation: drift-c 7s ease-in-out infinite alternate-reverse;
+    }
+
+    @keyframes pastel-shift {
+      0% {
+        filter: hue-rotate(0deg) saturate(112%) brightness(105%);
+      }
+
+      100% {
+        filter: hue-rotate(42deg) saturate(136%) brightness(110%);
+      }
+    }
+
+    @keyframes float-one {
+      from {
+        transform: translate3d(0, 0, 0) scale(1);
+      }
+
+      to {
+        transform: translate3d(30vw, 22vh, 0) scale(1.15);
+      }
+    }
+
+    @keyframes float-two {
+      from {
+        transform: translate3d(0, 0, 0) scale(1.08);
+      }
+
+      to {
+        transform: translate3d(-34vw, -20vh, 0) scale(0.92);
+      }
+    }
+
+    @keyframes drift-a {
+      from {
+        transform: translate3d(-10vw, 8vh, 0) scale(0.85);
+      }
+
+      to {
+        transform: translate3d(36vw, -26vh, 0) scale(1.18);
+      }
+    }
+
+    @keyframes drift-b {
+      from {
+        transform: translate3d(16vw, -8vh, 0) scale(1.1);
+      }
+
+      to {
+        transform: translate3d(-30vw, 34vh, 0) scale(0.9);
+      }
+    }
+
+    @keyframes drift-c {
+      from {
+        transform: translate3d(12vw, 22vh, 0) scale(0.95);
+      }
+
+      to {
+        transform: translate3d(-34vw, -18vh, 0) scale(1.25);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .pastel-background,
+      .pastel-background::before,
+      .pastel-background::after,
+      .orb {
+        animation-duration: 12s;
+      }
+    }
+  </style>
+  <!-- Commandes locales: Accueil, plein ecran, fondu entre pages. -->
+  <link rel="stylesheet" href="site-local.css">
+  <script src="site-local.js" defer></script>
+
+    <link rel="stylesheet" href="https://filedn.eu/llN3kr5vmyEBPIWCwFj3O6h/Site_Web/basedusite.css">
+    <link rel="stylesheet" href="https://filedn.eu/llN3kr5vmyEBPIWCwFj3O6h/Site_Web/style.css">
+    <script src="https://filedn.eu/llN3kr5vmyEBPIWCwFj3O6h/Site_Web/script.js" defer></script>
+    <script src="https://filedn.eu/llN3kr5vmyEBPIWCwFj3O6h/Site_Web/menu.js" defer></script>
+</head>
+<body>
+  <main class="pastel-background" aria-hidden="true">
+    <div class="orb orb-a"></div>
+    <div class="orb orb-b"></div>
+    <div class="orb orb-c"></div>
+  </main>
+</body>
+</html>

@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Unboxing</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #eee9e2;
+    }
+
+    .scene {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      perspective: 1200px;
+    }
+
+    .camera {
+      position: relative;
+      width: 0;
+      height: 0;
+      transform-style: preserve-3d;
+      transform: rotateX(-28deg) rotateY(32deg);
+    }
+
+    .box,
+    .hinge {
+      position: absolute;
+      transform-style: preserve-3d;
+    }
+
+    .face {
+      position: absolute;
+      box-shadow: 0 18px 45px rgba(45, 37, 28, .08);
+      backface-visibility: visible;
+    }
+  </style>
+  <!-- Commandes locales: Accueil, plein ecran, fondu entre pages. -->
+  <link rel="stylesheet" href="site-local.css">
+  <script src="site-local.js" defer></script>
+
+    <link rel="stylesheet" href="https://filedn.eu/llN3kr5vmyEBPIWCwFj3O6h/Site_Web/basedusite.css">
+    <link rel="stylesheet" href="https://filedn.eu/llN3kr5vmyEBPIWCwFj3O6h/Site_Web/style.css">
+    <script src="https://filedn.eu/llN3kr5vmyEBPIWCwFj3O6h/Site_Web/script.js" defer></script>
+    <script src="https://filedn.eu/llN3kr5vmyEBPIWCwFj3O6h/Site_Web/menu.js" defer></script>
+</head>
+<body>
+<main class="scene" aria-hidden="true">
+    <div class="camera" id="cam"></div>
+  </main>
+
+  <script>
+    const SIZE = 120;
+    const RATIO = 0.44;
+    const LID_DURATION = 0.40;
+    const LID_SWEEP = 270;
+    const WALL_DELAY = 0.38;
+    const WALL_DURATION = 0.30;
+    const FADE_IN_START = 1.5;
+    const FADE_IN_RATE = 2;
+    const FADE_OUT_START = 0.7;
+    const FADE_OUT_RATE = 1.1;
+
+    const cam = document.getElementById("cam");
+    const boxes = [];
+    let speed = 0.0004;
+    let direction = 1;
+    let phase = 0;
+    let lastTime = 0;
+
+    function createElement(className) {
+      const el = document.createElement("div");
+      if (className) el.className = className;
+      return el;
+    }
+
+    function createFace() {
+      const face = createElement("face");
+      face.style.width = `${SIZE}px`;
+      face.style.height = `${SIZE}px`;
+      return face;
+    }
+
+    function createBox(index) {
+      const box = createElement("box");
+      const floor = createFace();
+      floor.style.left = `${-SIZE / 2}px`;
+      floor.style.top = `${-SIZE / 2}px`;
+      floor.style.transform = "rotateX(90deg)";
+      box.appendChild(floor);
+
+      function createWall(hingeTransform, hasChild) {
+        const hinge = createElement("hinge");
+        hinge.style.transform = hingeTransform;
+        const wall = createFace();
+        wall.style.left = `${-SIZE / 2}px`;
+        wall.style.top = `${-SIZE}px`;
+        wall.style.transformOrigin = "center bottom";
+        if (hasChild) wall.style.transformStyle = "preserve-3d";
+        hinge.appendChild(wall);
+        box.appendChild(hinge);
+        return wall;
+      }
+
+      const half = SIZE / 2;
+      const front = createWall(`translateZ(${half}px)`);
+      const back = createWall(`translateZ(${-half}px) rotateY(180deg)`, true);
+      const left = createWall(`translateX(${-half}px) rotateY(-90deg)`);
+      const right = createWall(`translateX(${half}px) rotateY(90deg)`);
+
+      const lid = createFace();
+      lid.style.left = "0";
+      lid.style.top = `${-SIZE}px`;
+      lid.style.transformOrigin = "center bottom";
+      back.appendChild(lid);
+
+      return { el: box, index, floor, lid, walls: [front, back, left, right] };
+    }
+
+    function clamp(value) {
+      return value < 0 ? 0 : value > 1 ? 1 : value;
+    }
+
+    function lidEase(t) {
+      if (t <= 0) return 0;
+      if (t >= 1) return 1;
+      return (1 - Math.cos(t * Math.PI)) / 2;
+    }
+
+    function styleFace(face, alpha) {
+      face.style.background = `rgba(255,255,255,${0.96 * alpha})`;
+      face.style.border = `0.5px solid rgba(0,0,0,${0.3 * alpha})`;
+    }
+
+    for (let i = -2; i <= 3; i++) {
+      const box = createBox(i);
+      cam.appendChild(box.el);
+      boxes.push(box);
+    }
+
+    function animate(now) {
+      requestAnimationFrame(animate);
+      if (!lastTime) lastTime = now;
+      phase += (now - lastTime) * speed * direction;
+      lastTime = now;
+      const t = ((phase % 1) + 1) % 1;
+
+      for (const box of boxes) {
+        const depth = box.index - t;
+        const scale = Math.pow(RATIO, depth);
+        box.el.style.transform = `scale3d(${scale},${scale},${scale})`;
+
+        const progress = clamp(-depth);
+        const lidProgress = clamp(progress / LID_DURATION);
+        const lidAngle = 90 - LID_SWEEP * lidEase(lidProgress);
+        box.lid.style.transform = `rotateX(${lidAngle}deg)`;
+
+        const wallProgress = clamp((progress - WALL_DELAY) / WALL_DURATION);
+        const wallAngle = -90 * wallProgress * wallProgress;
+        for (const wall of box.walls) {
+          wall.style.transform = `rotateX(${wallAngle}deg)`;
+        }
+
+        let alpha = 1;
+        if (depth > FADE_IN_START) alpha = Math.max(0, 1 - (depth - FADE_IN_START) * FADE_IN_RATE);
+        if (depth < -FADE_OUT_START) alpha = Math.max(0, 1 - (-depth - FADE_OUT_START) * FADE_OUT_RATE);
+
+        styleFace(box.floor, alpha);
+        styleFace(box.lid, alpha);
+        for (const wall of box.walls) styleFace(wall, alpha);
+      }
+    }
+
+    window.addEventListener("pointerdown", () => {
+      direction *= -1;
+    });
+
+    requestAnimationFrame(animate);
+  </script>
+</body>
+</html>
+

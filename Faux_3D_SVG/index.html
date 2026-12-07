@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Faux 3D SVG</title>
+  <style>
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      background: #000;
+    }
+
+    body {
+      display: grid;
+      place-items: center;
+    }
+
+    svg {
+      width: min(80vmin, 80vw);
+      height: min(80vmin, 80vh);
+      display: block;
+      overflow: visible;
+      cursor: pointer;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+    }
+
+    .orb-image {
+      opacity: 0.68;
+      mix-blend-mode: screen;
+    }
+
+    .core {
+      fill: #000;
+    }
+
+    @media (max-width: 48rem) {
+      svg {
+        width: 92vmin;
+        height: 92vmin;
+      }
+    }
+  </style>
+  <!-- Commandes locales: Accueil, plein ecran, fondu entre pages. -->
+  <link rel="stylesheet" href="../site-local.css">
+  <script src="../site-local.js" defer></script>
+
+    <link rel="stylesheet" href="https://filedn.eu/llN3kr5vmyEBPIWCwFj3O6h/Site_Web/basedusite.css">
+    <link rel="stylesheet" href="https://filedn.eu/llN3kr5vmyEBPIWCwFj3O6h/Site_Web/style.css">
+    <script src="https://filedn.eu/llN3kr5vmyEBPIWCwFj3O6h/Site_Web/script.js" defer></script>
+    <script src="https://filedn.eu/llN3kr5vmyEBPIWCwFj3O6h/Site_Web/menu.js" defer></script>
+</head>
+<body>
+<svg class="orb" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="none" opacity="0" aria-label="Faux 3D SVG">
+    <g class="orb1">
+      <image class="orb-image" href="images2/canvas-bg-orb.jpg" width="100" height="100" preserveAspectRatio="xMidYMid slice"></image>
+      <g class="bg"></g>
+      <circle class="core" cx="50" cy="50" r="25.5"></circle>
+      <g class="fg"></g>
+    </g>
+  </svg>
+
+  <script src="images2/gsap.min.js"></script>
+  <script src="images2/DrawSVGPlugin.min.js"></script>
+  <script>
+    const svg = document.querySelector(".orb");
+    const ns = svg.getAttribute("xmlns");
+    const bg = document.querySelector(".bg");
+    const fg = document.querySelector(".fg");
+    const ringTimelines = [];
+    const ringCount = 16;
+
+    if (window.gsap && window.DrawSVGPlugin) {
+      gsap.registerPlugin(DrawSVGPlugin);
+    }
+
+    function makeRing(index) {
+      const bgRing = document.createElementNS(ns, "ellipse");
+      const fgRing = document.createElementNS(ns, "ellipse");
+      const rings = [bgRing, fgRing];
+
+      bg.prepend(bgRing);
+      fg.prepend(fgRing);
+
+      gsap.set(rings, {
+        attr: {
+          cx: 50,
+          cy: 48,
+          rx: 28,
+          ry: 8,
+          "stroke-width": 1.25
+        }
+      });
+
+      const timeline = gsap.timeline({ repeat: -1 });
+
+      timeline
+        .fromTo(rings, {
+          svgOrigin: "50 50",
+          drawSVG: itemIndex => ["-5% 50%", "50% 99%"][itemIndex],
+          y: 26,
+          scale: 0.1,
+          opacity: 0,
+          stroke: "hsl(260, 80%, 8%)"
+        }, {
+          duration: 2,
+          y: -25,
+          ease: "sine.inOut"
+        }, 0)
+        .to(rings, {
+          duration: 1,
+          scale: 1,
+          stroke: "hsl(190, 99%, 50%)",
+          ease: "sine",
+          repeat: 1,
+          yoyo: true
+        }, 0)
+        .to(rings, {
+          duration: 0.2,
+          opacity: 1,
+          ease: "expo.inOut",
+          repeat: 1,
+          repeatDelay: 1.6,
+          yoyo: true
+        }, 0)
+        .add(() => {
+          bg.append(bgRing);
+          fg.append(fgRing);
+        }, 1)
+        .seek(index / (ringCount / 2));
+
+      ringTimelines.push(timeline);
+    }
+
+    function toggleMotion() {
+      const paused = ringTimelines[0]?.isActive();
+
+      gsap.to(ringTimelines, {
+        timeScale: (_, timeline) => paused ? 0 : 0.15
+      });
+
+      gsap.to(svg, {
+        opacity: paused ? 0.5 : 1,
+        filter: paused ? "grayscale(1)" : "grayscale(0)",
+        ease: "sine.inOut"
+      });
+    }
+
+    if (window.gsap) {
+      for (let i = 0; i < ringCount; i++) {
+        makeRing(i);
+      }
+
+      gsap.fromTo(svg, {
+        rotate: 25,
+        opacity: 0
+      }, {
+        duration: 1.5,
+        opacity: 1,
+        ease: "power1.inOut"
+      });
+
+      gsap.fromTo(ringTimelines, {
+        timeScale: 0
+      }, {
+        duration: 2,
+        timeScale: 0.15,
+        ease: "power2.in"
+      });
+
+      window.addEventListener("pointerup", toggleMotion);
+    } else {
+      svg.style.opacity = "1";
+    }
+  </script>
+</body>
+</html>
+

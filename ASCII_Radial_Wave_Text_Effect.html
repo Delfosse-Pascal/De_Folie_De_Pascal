@@ -1,0 +1,351 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ASCII Radial Wave Text Effect</title>
+  <style>
+    :root {
+      --bg: #050607;
+      --fg: #dce7df;
+      --muted: #65736c;
+      --hot: #f5fff7;
+      --font-size: 18px;
+      --line-height: 1.4;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at var(--mx, 50%) var(--my, 50%), rgba(205, 255, 213, 0.11), transparent 18rem),
+        linear-gradient(135deg, #080b0d 0%, #030405 100%);
+      color: var(--fg);
+      font-family: "JetBrains Mono", "Cascadia Mono", "Consolas", "Courier New", monospace;
+    }
+
+    body::before,
+    body::after {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    body::before {
+      background:
+        repeating-linear-gradient(
+          0deg,
+          rgba(255, 255, 255, 0.045) 0,
+          rgba(255, 255, 255, 0.045) 1px,
+          transparent 1px,
+          transparent 4px
+        );
+      mix-blend-mode: overlay;
+      opacity: 0.34;
+    }
+
+    body::after {
+      background:
+        radial-gradient(ellipse at center, transparent 0%, transparent 54%, rgba(0, 0, 0, 0.62) 100%),
+        linear-gradient(90deg, rgba(73, 255, 166, 0.08), transparent 18%, transparent 82%, rgba(70, 176, 255, 0.08));
+    }
+
+    #field {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      color: var(--fg);
+      background: transparent;
+      cursor: crosshair;
+      user-select: none;
+      touch-action: none;
+    }
+
+    pre {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      white-space: pre;
+      font: inherit;
+      font-size: var(--font-size);
+      line-height: var(--line-height);
+      letter-spacing: 0;
+      text-shadow: 0 0 6px rgba(204, 255, 215, 0.18);
+      transform: translateZ(0);
+    }
+
+    .status {
+      position: fixed;
+      right: 18px;
+      bottom: 16px;
+      z-index: 4;
+      color: rgba(220, 231, 223, 0.54);
+      font: 12px/1.2 Arial, Helvetica, sans-serif;
+      pointer-events: none;
+    }
+
+    @media (max-width: 720px) {
+      :root {
+        --font-size: 13px;
+      }
+
+      .status {
+        right: 12px;
+        bottom: 12px;
+        font-size: 11px;
+      }
+    }
+  </style>
+  <!-- Commandes locales: Accueil, plein ecran, fondu entre pages. -->
+  <link rel="stylesheet" href="site-local.css">
+  <script src="site-local.js" defer></script>
+
+    <link rel="stylesheet" href="https://filedn.eu/llN3kr5vmyEBPIWCwFj3O6h/Site_Web/basedusite.css">
+    <link rel="stylesheet" href="https://filedn.eu/llN3kr5vmyEBPIWCwFj3O6h/Site_Web/style.css">
+    <script src="https://filedn.eu/llN3kr5vmyEBPIWCwFj3O6h/Site_Web/script.js" defer></script>
+    <script src="https://filedn.eu/llN3kr5vmyEBPIWCwFj3O6h/Site_Web/menu.js" defer></script>
+</head>
+<body>
+<main id="field" aria-label="Effet ASCII radial interactif"></main>
+  <div class="status" aria-hidden="true">LOCAL ASCII</div>
+
+  <script>
+    const cfg = {
+      speed: 620,
+      bandWidth: 220,
+      trail: 2.0,
+      density: 0.96,
+      dur: 1500,
+      shrink: 0.34,
+      noise: 26,
+      minDist: 28,
+      maxWaves: 5,
+      fontSize: Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--font-size")),
+      lineHeight: 1.35,
+      charSpeed: 32,
+      chars: " .,:;i!lI?][}{1)(|\\/tfjrxnuvczXYUJCLQ0OZmwqpdbkhao*#MW&8%B@$"
+    };
+
+    const SOURCE_TEXT = `
+      Concave Gallery transforme ce texte en surface vivante. Les lettres restent calmes tant que rien ne les touche,
+      puis chaque mouvement propage une onde circulaire. La page est locale, autonome, sans serveur et sans dependance
+      externe. Les caracteres se resserrent, se dispersent, reviennent en place, comme une membrane de mots traversee
+      par une lumiere invisible. Le mouvement du pointeur sculpte la grille et laisse derriere lui un sillage de signes.
+      Cette version reprend le principe du Pen ASCII Radial Wave Text Effect, nettoye pour fonctionner directement ici.
+    `;
+
+    const WORDS = SOURCE_TEXT.replace(/\s+/g, " ").trim().split(" ");
+    const field = document.getElementById("field");
+    const pre = document.createElement("pre");
+    field.appendChild(pre);
+
+    let charW = 9;
+    let lineH = 20;
+    let cols = 0;
+    let rows = 0;
+    let grid = [];
+    let waves = [];
+    let waveId = 0;
+    let lastX = -9999;
+    let lastY = -9999;
+    let running = false;
+
+    function hash(x, y, z) {
+      const n = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453;
+      return n - Math.floor(n);
+    }
+
+    function smoothstep(t) {
+      return t * t * (3 - 2 * t);
+    }
+
+    function measure() {
+      const span = document.createElement("span");
+      span.style.cssText = "position:absolute;visibility:hidden;white-space:pre;font:inherit;font-size:var(--font-size);";
+      span.textContent = "M";
+      field.appendChild(span);
+      charW = span.getBoundingClientRect().width || 9;
+      span.remove();
+      cfg.fontSize = Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--font-size"));
+      lineH = cfg.fontSize * cfg.lineHeight;
+    }
+
+    function buildGrid() {
+      measure();
+      const rect = field.getBoundingClientRect();
+      cols = Math.ceil(rect.width / charW) + 2;
+      rows = Math.ceil(rect.height / lineH) + 2;
+      grid = [];
+
+      let wordIndex = 0;
+      for (let row = 0; row < rows; row += 1) {
+        let line = "";
+        while (line.length < cols) {
+          if (line.length > 0) line += " ";
+          line += WORDS[wordIndex % WORDS.length];
+          wordIndex += 1;
+        }
+        grid.push(line.slice(0, cols).split(""));
+      }
+
+      pre.textContent = grid.map((row) => row.join("")).join("\n");
+    }
+
+    function getWaveIntensity(px, py, wave, now) {
+      const age = now - wave.time;
+      const life = 1 - age / cfg.dur;
+      const bandHalf = (cfg.bandWidth / 2) * Math.pow(Math.max(life, 0), cfg.shrink);
+      if (bandHalf < 0.5) return -1;
+
+      const front = bandHalf;
+      const wake = bandHalf * cfg.trail;
+      const dx = px - wave.x;
+      const dy = py - wave.y;
+      const dist = Math.hypot(dx, dy);
+      const radius = (age / 1000) * cfg.speed;
+
+      if (dist > radius + front + cfg.noise) return -1;
+      if (dist < radius - wake - cfg.noise) return -1;
+
+      const angle = Math.atan2(dy, dx);
+      const wobble = (
+        Math.sin(angle * 5 + age * 0.004) * 0.45 +
+        Math.sin(angle * 8 - age * 0.006) * 0.30 +
+        Math.sin(angle * 13 + age * 0.002) * 0.18
+      ) * cfg.noise;
+
+      const gap = radius + wobble - dist;
+      if (gap < -front || gap > wake) return -1;
+
+      const t = gap < 0 ? 1 + gap / front : 1 - gap / wake;
+      return smoothstep(Math.max(0, Math.min(1, t)));
+    }
+
+    function pickChar(col, row, intensity, age, id) {
+      const len = cfg.chars.length;
+      const target = intensity * (len - 1);
+      const seed = Math.floor(age / cfg.charSpeed) + id;
+      const jitter = (hash(col, row, seed) - 0.5) * len * 0.25;
+      return cfg.chars[Math.max(0, Math.min(len - 1, Math.round(target + jitter)))];
+    }
+
+    function emitWave(x, y, force = false) {
+      const dx = x - lastX;
+      const dy = y - lastY;
+      if (!force && dx * dx + dy * dy < cfg.minDist * cfg.minDist) return;
+
+      lastX = x;
+      lastY = y;
+      waves.push({ x, y, time: performance.now(), id: waveId });
+      waveId += 1;
+
+      if (waves.length > cfg.maxWaves) waves.shift();
+      if (!running) {
+        running = true;
+        requestAnimationFrame(loop);
+      }
+    }
+
+    function render(now) {
+      let text = "";
+
+      for (let row = 0; row < rows; row += 1) {
+        if (row > 0) text += "\n";
+        const py = row * lineH + lineH / 2;
+        const rowChars = grid[row];
+
+        for (let col = 0; col < rowChars.length; col += 1) {
+          const original = rowChars[col];
+          if (original === " ") {
+            text += " ";
+            continue;
+          }
+
+          const px = col * charW + charW / 2;
+          const threshold = hash(col, row, 0);
+          let changed = false;
+
+          for (const wave of waves) {
+            const age = now - wave.time;
+            const intensity = getWaveIntensity(px, py, wave, now);
+            if (intensity < 0) continue;
+            if (threshold > intensity * cfg.density) break;
+            text += pickChar(col, row, intensity, age, wave.id);
+            changed = true;
+            break;
+          }
+
+          if (!changed) text += original;
+        }
+      }
+
+      pre.textContent = text;
+    }
+
+    function loop(now) {
+      waves = waves.filter((wave) => now - wave.time < cfg.dur);
+
+      if (waves.length === 0) {
+        pre.textContent = grid.map((row) => row.join("")).join("\n");
+        running = false;
+        return;
+      }
+
+      render(now);
+      requestAnimationFrame(loop);
+    }
+
+    function pointerPosition(event) {
+      const rect = field.getBoundingClientRect();
+      return {
+        x: event.clientX - rect.left,
+        y: event.clientY - rect.top
+      };
+    }
+
+    field.addEventListener("pointermove", (event) => {
+      const point = pointerPosition(event);
+      document.documentElement.style.setProperty("--mx", `${event.clientX}px`);
+      document.documentElement.style.setProperty("--my", `${event.clientY}px`);
+      emitWave(point.x, point.y);
+    });
+
+    field.addEventListener("pointerdown", (event) => {
+      const point = pointerPosition(event);
+      emitWave(point.x, point.y, true);
+    });
+
+    window.addEventListener("resize", () => {
+      buildGrid();
+      waves = [];
+      running = false;
+    });
+
+    function init() {
+      buildGrid();
+      const rect = field.getBoundingClientRect();
+      emitWave(rect.width * 0.5, rect.height * 0.5, true);
+    }
+
+    if (document.fonts && document.fonts.ready) {
+      Promise.race([document.fonts.ready, new Promise((resolve) => setTimeout(resolve, 600))]).then(init);
+    } else {
+      window.addEventListener("load", init);
+    }
+  </script>
+</body>
+</html>
+

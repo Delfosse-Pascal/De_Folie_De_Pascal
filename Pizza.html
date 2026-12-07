@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PASCAL</title>
+  <style>
+    :root {
+      --stripe-size: 120px;
+      --color1: #c44;
+      --color2: #fff;
+      --duration: 2s;
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #090a0f;
+    }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+    }
+
+    .stripes {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      background: #090a0f;
+    }
+
+    .stripes::before {
+      content: "";
+      position: absolute;
+      inset: 0 auto 0 0;
+      width: calc(100% + var(--stripe-size));
+      background: repeating-linear-gradient(
+        45deg,
+        var(--color2) 25%,
+        var(--color2) 50%,
+        var(--color1) 50%,
+        var(--color1) 75%
+      );
+      background-size: var(--stripe-size) var(--stripe-size);
+      animation: stripeTransform var(--duration) linear infinite;
+    }
+
+    .stripes::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(ellipse at center, rgba(27, 39, 53, 0) 0%, #090a0f 100%);
+      pointer-events: none;
+    }
+
+    .stripes_inner {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: transparent;
+      font-family: Arial, Helvetica, sans-serif;
+      font-size: clamp(6rem, 18vw, 25rem);
+      font-weight: 700;
+      line-height: 0.9;
+      text-align: center;
+      background: repeating-linear-gradient(
+        45deg,
+        var(--color1) 25%,
+        var(--color1) 50%,
+        var(--color2) 50%,
+        var(--color2) 75%
+      );
+      background-size: var(--stripe-size) var(--stripe-size);
+      -webkit-background-clip: text;
+      background-clip: text;
+      animation: stripeBackgroundPosition var(--duration) linear infinite;
+      user-select: none;
+    }
+
+    .letter {
+      display: inline-block;
+      min-width: 0.62em;
+      border: 1px solid transparent;
+      letter-spacing: 0;
+    }
+
+    @keyframes stripeTransform {
+      from {
+        transform: translateX(0);
+      }
+
+      to {
+        transform: translateX(calc(var(--stripe-size) * -1));
+      }
+    }
+
+    @keyframes stripeBackgroundPosition {
+      from {
+        background-position: 0 0;
+      }
+
+      to {
+        background-position: calc(var(--stripe-size) * -1) 0;
+      }
+    }
+
+    @media (max-width: 700px) {
+      :root {
+        --stripe-size: 80px;
+      }
+
+      .stripes_inner {
+        font-size: clamp(4.5rem, 18vw, 10rem);
+      }
+    }
+  </style>
+  <!-- Commandes locales: Accueil, plein ecran, fondu entre pages. -->
+  <link rel="stylesheet" href="site-local.css">
+  <script src="site-local.js" defer></script>
+
+    <link rel="stylesheet" href="https://filedn.eu/llN3kr5vmyEBPIWCwFj3O6h/Site_Web/basedusite.css">
+    <link rel="stylesheet" href="https://filedn.eu/llN3kr5vmyEBPIWCwFj3O6h/Site_Web/style.css">
+    <script src="https://filedn.eu/llN3kr5vmyEBPIWCwFj3O6h/Site_Web/script.js" defer></script>
+    <script src="https://filedn.eu/llN3kr5vmyEBPIWCwFj3O6h/Site_Web/menu.js" defer></script>
+</head>
+<body>
+<main class="stripes" aria-label="PASCAL">
+    <div class="stripes_inner" aria-hidden="true">
+      <span class="letter letter-p" data-letter="p">P</span>
+      <span class="letter letter-a" data-letter="a">A</span>
+      <span class="letter letter-s" data-letter="s">S</span>
+      <span class="letter letter-c" data-letter="c">C</span>
+      <span class="letter letter-a" data-letter="a">A</span>
+      <span class="letter letter-l" data-letter="l">L</span>
+    </div>
+  </main>
+</body>
+</html>
+
